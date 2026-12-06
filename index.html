@@ -63,6 +63,9 @@ a { color: inherit; text-decoration: none; }
 .btn-ghost:hover { background: var(--tint); }
 .btn-light { background: #fff; color: var(--main-dark); }
 .btn-small { padding: 8px 18px; background: var(--main); color: #fff !important; }
+.menu a.btn-dang-nhap { background: #fff; color: var(--main-dark) !important; border: 2px solid var(--main); }
+.menu a.btn-dang-nhap:hover { background: var(--tint); }
+.menu { gap: 18px; }
 
 /* ===== MENU ===== */
 .nav {
@@ -219,6 +222,20 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
 .copyright { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #4A352B; color: #B39A8C; }
 
 /* ===== ĐIỆN THOẠI VÀ MÁY TÍNH BẢNG ===== */
+/* Menu gọn lại thành nút ☰ khi màn hình chưa đủ rộng cho cả thanh menu */
+.menu a, .logo { white-space: nowrap; }
+@media (max-width: 1140px) {
+  .menu-toggle { display: block; }
+  .menu {
+    display: none; position: absolute; top: 68px; left: 0; right: 0;
+    flex-direction: column; align-items: stretch; gap: 0;
+    background: #fff; padding: 10px 4%; box-shadow: 0 10px 30px rgba(0,0,0,.08);
+  }
+  .menu.open { display: flex; }
+  .menu a { padding: 12px 6px; border-bottom: 1px solid #FCEDE2; }
+  .menu .btn-small { margin-top: 10px; text-align: center; }
+  .menu a.btn-dang-nhap { border-bottom: 2px solid var(--main); }
+}
 @media (max-width: 920px) {
   .menu-toggle { display: block; }
   .menu {
@@ -229,6 +246,7 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
   .menu.open { display: flex; }
   .menu a { padding: 12px 6px; border-bottom: 1px solid #FCEDE2; }
   .menu .btn-small { margin-top: 10px; text-align: center; }
+  .menu a.btn-dang-nhap { border-bottom: 2px solid var(--main); }
   .hero-inner, .split, .grid-3, .grid-2, .footer-grid { grid-template-columns: 1fr; }
   .hero-card { transform: none; }
   .plan.featured { transform: none; }
@@ -260,6 +278,7 @@ math-field:focus-within { outline: none; border-color: var(--main); box-shadow: 
 .try-steps li { align-items: center; gap: 10px; }
 .try-steps li span { font-family: inherit; }
 .try-ghi-chu { color: var(--muted); font-size: .8rem; margin-top: 10px; }
+.try-ghi-chu a { color: var(--main-dark); font-weight: 700; text-decoration: underline; }
 .trinh-soan { margin-top: 6px; }
 .ts-mo-bang, .ts-them { padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; font-family: inherit; font-size: .85rem; font-weight: 600; color: var(--main-dark); cursor: pointer; }
 .ts-them { margin-top: 4px; }
@@ -315,6 +334,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
         <a href="#hop-tac">Hợp tác</a>
         <a href="#tai-lieu">Tài liệu</a>
         <a href="#ve-chung-toi">Về chúng tôi</a>
+        <a href="dang-nhap.html" class="btn btn-small btn-dang-nhap" id="nut-dang-nhap">Đăng nhập</a>
         <a href="#lien-he" class="btn btn-small">Liên hệ</a>
       </nav>
     </div>
@@ -333,8 +353,8 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
           <h1>Đủ dạng bài, gõ lời giải nhanh gọn, <span class="grad-text">câu nào cũng được chấm và nhận xét</span>.</h1>
           <p class="lead">Trắc nghiệm 4 đáp án, đúng/sai, trả lời ngắn và tự luận trong cùng một nơi. Bàn phím công thức, ký hiệu hình học và công cụ vẽ hình giúp viết lời giải như trên giấy; mỗi câu được chấm điểm, chỉ rõ bước đúng, bước sai và gợi ý cách sửa.</p>
           <div class="hero-actions">
-            <a href="#go-thu" class="btn btn-primary">Gõ thử ngay</a>
-            <a href="#lien-he" class="btn btn-ghost">Nhận tư vấn</a>
+            <a href="dang-nhap.html" class="btn btn-primary" id="nut-bat-dau">Đăng nhập để bắt đầu học</a>
+            <a href="#go-thu" class="btn btn-ghost">Gõ thử ngay</a>
           </div>
           <ul class="hero-stats">
             <li><b>Lớp 6–12</b><span>đủ chủ đề</span></li>
@@ -578,6 +598,8 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
     <p class="copyright">© 2026 Học toán mỗi ngày</p>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
   <script src="js/go-chu.js"></script>
   <script src="js/trinh-soan.js"></script>
   <script>
@@ -589,6 +611,22 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
       nut.setAttribute('aria-expanded', mo);
     });
     menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => menu.classList.remove('open')));
+
+    // Đã đăng nhập: đổi nút "Đăng nhập" thành "Vào học" (đi tới Bài hôm nay) và "Tài khoản"
+    (async () => {
+      try {
+        if (typeof db === 'undefined') return;
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) return;
+        const nutDN = document.getElementById('nut-dang-nhap');
+        nutDN.textContent = 'Tài khoản';
+        nutDN.href = 'tai-khoan.html';
+        const nutHoc = document.getElementById('nut-bat-dau');
+        nutHoc.textContent = 'Vào học: Bài hôm nay →';
+        nutHoc.href = 'bai-hom-nay.html';
+        window.daDangNhap = true;
+      } catch (e) { /* không kết nối được thì giữ nút Đăng nhập */ }
+    })();
 
     // ===== GÕ THỬ: chấm thử ngay trên trình duyệt (không cần đăng nhập) =====
     // Bài: 3x - 5 = 16, nghiệm x = 7. Mỗi bước là một đẳng thức; bước đúng khi thay x = 7 hai vế bằng nhau.
@@ -669,7 +707,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
         <ol class="steps try-steps">${cacBuoc.map((b, i) => `<li class="${NHAN[tt[i]][0]}"><span>${katex.renderToString(b, { throwOnError: false })}</span><em>${NHAN[tt[i]][1]}</em></li>`).join('')}</ol>
         <div class="feedback"><b>💡 Nhận xét:</b> ${nx}</div>
         <div class="score"><span>Điểm</span><div class="bar"><div class="bar-fill" style="width:${diem * 10}%"></div></div><b>${diem}/10</b></div>
-        <p class="try-ghi-chu">Đây là bản chấm thử ngay trên trình duyệt. Khi đăng nhập, mỗi bài được chấm từng bước kèm nhận xét chi tiết.</p>`;
+        <p class="try-ghi-chu">Đây là bản chấm thử ngay trên trình duyệt. ${window.daDangNhap ? '<a href="bai-hom-nay.html">Vào Bài hôm nay</a> để làm bài thật' : '<a href="dang-nhap.html">Đăng nhập</a> để làm Bài hôm nay, thi thử'} và được chấm từng bước kèm nhận xét chi tiết.</p>`;
       khung.hidden = false;
     }
 
