@@ -17,6 +17,18 @@
     .de-the.chon { border-color: var(--main); }
     .de-the .thong-tin { flex: 1; min-width: 220px; }
     .de-the .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    /* Lọc theo khối lớp và danh mục */
+    .chon-lop, .chon-dm { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chon-lop button, .chon-dm button { border: 2px solid var(--line); background: #fff; font-family: inherit; cursor: pointer; border-radius: 99px; }
+    .chon-lop button { padding: 8px 18px; color: var(--main-dark); font-weight: 700; font-size: .95rem; }
+    .chon-dm button { padding: 5px 12px; color: var(--ink); font-size: .85rem; border-width: 1.5px; }
+    .chon-lop button:hover, .chon-dm button:hover { border-color: var(--main); }
+    .chon-lop button.dang-chon { background: var(--grad); border-color: transparent; color: #fff; }
+    .chon-dm button.dang-chon { background: var(--main); border-color: var(--main); color: #fff; font-weight: 700; }
+    .chon-lop button span, .chon-dm button span { opacity: .75; font-size: .8rem; font-weight: 500; }
+    .nhom-dm { margin: 22px 0 10px; display: flex; align-items: center; gap: 8px; font-size: 1.1rem; }
+    .nhom-dm::before { content: ''; width: 6px; height: 20px; border-radius: 3px; background: var(--grad); }
+    .nhom-dm span { color: var(--muted); font-weight: 500; font-size: .85rem; }
     .xac-nhan { background: var(--tint); border-radius: 12px; padding: 10px 14px; font-size: .9rem; margin-top: 10px; width: 100%; }
 
     /* Phòng thi */
@@ -48,6 +60,8 @@
       <h1>⏱️ Thi thử</h1>
       <p class="sub">Chọn một đề, làm trong thời gian quy định. Hết giờ bài sẽ tự nộp.</p>
       <p class="msg" id="tb-chung" hidden></p>
+      <div class="chon-lop" id="loc-lop"></div>
+      <div class="chon-dm" id="loc-dm"></div>
       <div id="ds-de"><p class="trong">Đang tải đề thi…</p></div>
 
       <div class="card">
@@ -100,7 +114,7 @@
     // ---------- 1. Danh sách đề và lịch sử ----------
     async function taiDanhSach() {
       const [{ data: de, error: e1 }, { data: cau, error: e2 }] = await Promise.all([
-        db.from('de_thi').select('id, ten, mo_ta, khoi_lop, thoi_gian_phut').order('id'),
+        db.from('de_thi').select('*').order('id'),
         db.from('de_thi_cau').select('de_thi_id, problem_id, thu_tu, he_so')
       ]);
       if (e1 || e2) return thongBao('tb-chung', dichLoi(e1 || e2), 'loi');
@@ -109,7 +123,59 @@
       const chon = Number(new URLSearchParams(location.search).get('de_thi'));
       const khung = document.getElementById('ds-de');
       if (!dsDe.length) { khung.innerHTML = '<div class="card trong">Chưa có đề thi nào.</div>'; return; }
-      khung.innerHTML = dsDe.map(d => `
+      dsDe.forEach(d => { if (!DANH_MUC[d.danh_muc]) d.danh_muc = 'khac'; });
+
+      // Lớp được chọn: theo đề mở từ link, hoặc lớp đã chọn lần trước (dùng chung với Bài hôm nay)
+      const cacLop = [...new Set(dsDe.map(d => d.khoi_lop || 0))].sort((x, y) => x - y);
+      const deLink = dsDe.find(d => d.id === chon);
+      let luu = null;
+      try { luu = localStorage.getItem('khoi-lop'); } catch (e) {}
+      if (deLink) locLop = deLink.khoi_lop || 0;
+      else if (locLop === null) locLop = luu === 'tat-ca' ? 'tat-ca' : (cacLop.includes(Number(luu)) ? Number(luu) : 'tat-ca');
+      veBoLoc(cacLop);
+      veDanhSachDe(chon);
+      if (chon) document.getElementById('de-' + chon)?.scrollIntoView({ behavior: 'smooth' });
+      await taiLichSu();
+    }
+
+    // ---------- Danh mục đề ----------
+    const DANH_MUC = {
+      giua_ki_1: '📘 Ôn tập giữa kì I', cuoi_ki_1: '📗 Ôn tập cuối kì I',
+      giua_ki_2: '📙 Ôn tập giữa kì II', cuoi_ki_2: '📕 Ôn tập cuối kì II',
+      hsg: '🏆 Đề thi chọn học sinh giỏi', clb: '⭐ Đề thi chọn CLB Toán', khac: '📄 Đề khác'
+    };
+    let locLop = null, locDm = null;   // null = mọi danh mục
+    const tenLop = l => l ? `Lớp ${l}` : 'Chung';
+    const deTheoLop = () => locLop === 'tat-ca' ? dsDe : dsDe.filter(d => (d.khoi_lop || 0) === locLop);
+
+    function veBoLoc(cacLop) {
+      const thanhLop = document.getElementById('loc-lop');
+      thanhLop.innerHTML = cacLop.map(l =>
+        `<button type="button" data-lop="${l}">${tenLop(l)} <span>(${dsDe.filter(d => (d.khoi_lop || 0) === l).length})</span></button>`).join('') +
+        `<button type="button" data-lop="tat-ca">Tất cả <span>(${dsDe.length})</span></button>`;
+      thanhLop.querySelectorAll('button').forEach(nut => {
+        nut.classList.toggle('dang-chon', nut.dataset.lop === String(locLop));
+        nut.addEventListener('click', () => {
+          locLop = nut.dataset.lop === 'tat-ca' ? 'tat-ca' : Number(nut.dataset.lop);
+          locDm = null;
+          try { localStorage.setItem('khoi-lop', String(locLop)); } catch (e) {}
+          veBoLoc(cacLop); veDanhSachDe();
+        });
+      });
+      // Chỉ hiện những danh mục khối này đang có đề
+      const ds = deTheoLop();
+      const coDm = Object.keys(DANH_MUC).filter(k => ds.some(d => d.danh_muc === k));
+      const thanhDm = document.getElementById('loc-dm');
+      thanhDm.innerHTML = coDm.length < 2 ? '' : `<button type="button" data-dm="">Mọi danh mục</button>` +
+        coDm.map(k => `<button type="button" data-dm="${k}">${DANH_MUC[k]} <span>(${ds.filter(d => d.danh_muc === k).length})</span></button>`).join('');
+      thanhDm.querySelectorAll('button').forEach(nut => {
+        nut.classList.toggle('dang-chon', (nut.dataset.dm || null) === locDm);
+        nut.addEventListener('click', () => { locDm = nut.dataset.dm || null; veBoLoc(cacLop); veDanhSachDe(); });
+      });
+    }
+
+    function theDeThi(d, chon) {
+      return `
         <div class="card de-the ${d.id === chon ? 'chon' : ''}" id="de-${d.id}">
           <div class="thong-tin">
             <h2 style="margin:0">${anToan(d.ten)}</h2>
@@ -128,7 +194,20 @@
               <button class="btn btn-ghost btn-nho nut-huy">Để sau</button>
             </div>
           </div>
-        </div>`).join('');
+        </div>`;
+    }
+
+    // Danh sách đề của khối đang chọn, chia nhóm theo danh mục
+    function veDanhSachDe(chon) {
+      const khung = document.getElementById('ds-de');
+      let ds = deTheoLop();
+      if (locDm) ds = ds.filter(d => d.danh_muc === locDm);
+      const nhom = Object.keys(DANH_MUC).filter(k => ds.some(d => d.danh_muc === k));
+      khung.innerHTML = !ds.length ? '<div class="card trong">Chưa có đề thi nào.</div>' : nhom.map(k => {
+        const cua = ds.filter(d => d.danh_muc === k);
+        return `<h2 class="nhom-dm">${DANH_MUC[k]} <span>· ${cua.length} đề</span></h2>` +
+          cua.map(d => theDeThi(d, chon)).join('');
+      }).join('');
       khung.querySelectorAll('.nut-bat-dau').forEach(n => n.addEventListener('click', () => {
         n.hidden = true; n.parentElement.querySelector('.xac-nhan').hidden = false;
       }));
@@ -137,8 +216,6 @@
         the.querySelector('.xac-nhan').hidden = true; the.querySelector('.nut-bat-dau').hidden = false;
       }));
       khung.querySelectorAll('.nut-vao-thi').forEach(n => n.addEventListener('click', () => batDauThi(Number(n.dataset.id))));
-      if (chon) document.getElementById('de-' + chon)?.scrollIntoView({ behavior: 'smooth' });
-      await taiLichSu();
     }
 
     async function taiLichSu() {

@@ -687,13 +687,15 @@
         link.href = 'tai-khoan.html';
       }
 
-      const { data: dsDe, error } = await db
+      const { data: moiDe, error } = await db
         .from('problems')
         .select('*')   // gồm cả hinh_ve nếu đề có hình
         .order('ngay_dang', { ascending: true });
 
       if (error) return baoLoiDe(dichLoi(error));
-      if (!dsDe || dsDe.length === 0) return baoLoiDe('Chưa có đề nào trong bảng problems.');
+      // Câu chưa có ngày đăng (chỉ dùng trong đề thi) không hiện ở danh sách Bài hôm nay
+      const dsDe = (moiDe || []).filter(de => de.ngay_dang);
+      if (dsDe.length === 0) return baoLoiDe('Chưa có đề nào trong bảng problems.');
 
       // ----- Chia đề theo khối lớp -----
       const cacLop = [...new Set(dsDe.map(de => de.khoi_lop))].sort((x, y) => x - y);
@@ -792,7 +794,7 @@
         chonLop(nut.dataset.lop === 'tat-ca' ? 'tat-ca' : Number(nut.dataset.lop))));
 
       // Mở đúng đề khi đi từ trang Tiến độ (bai-hom-nay.html?de=3) -> chuyển sang lớp của đề đó
-      const deChon = dsDe.find(de => de.id === Number(new URLSearchParams(location.search).get('de')));
+      const deChon = (moiDe || []).find(de => de.id === Number(new URLSearchParams(location.search).get('de')));
       if (deChon) return chonLop(deChon.khoi_lop, deChon);
 
       // Nhớ lớp đã chọn lần trước; lần đầu thì lấy lớp của đề hôm nay
