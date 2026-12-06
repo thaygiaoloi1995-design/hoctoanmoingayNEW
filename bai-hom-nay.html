@@ -174,13 +174,17 @@
 
     <!-- Ô VIẾT LỜI GIẢI -->
     <section class="card" id="khung-loi-giai" hidden>
-      <h2>✍️ Lời giải của bạn</h2>
+      <h2 id="tieu-de-lam-bai">✍️ Lời giải của bạn</h2>
 
-      <div class="nhom-tab" id="nhom-tab"></div>
-      <div class="toolbar" id="thanh-ky-hieu"></div>
-      <div id="cac-buoc"></div>
+      <!-- Câu khách quan: trắc nghiệm, đúng/sai, trả lời ngắn -->
+      <div id="khu-khach-quan" hidden></div>
 
-      <details class="hinh" id="khung-hinh">
+      <!-- Câu tự luận: viết từng bước -->
+      <div class="nhom-tab chi-tu-luan" id="nhom-tab"></div>
+      <div class="toolbar chi-tu-luan" id="thanh-ky-hieu"></div>
+      <div id="cac-buoc" class="chi-tu-luan"></div>
+
+      <details class="hinh chi-tu-luan" id="khung-hinh">
         <summary>📐 Hình vẽ (không bắt buộc)</summary>
         <div class="hinh-grid">
           <div>
@@ -198,10 +202,10 @@
       </details>
 
       <div class="actions">
-        <button class="btn btn-ghost" id="nut-them">+ Thêm bước</button>
+        <button class="btn btn-ghost chi-tu-luan" id="nut-them">+ Thêm bước</button>
         <button class="btn btn-primary" id="nut-nop">Nộp bài</button>
       </div>
-      <p class="hint">
+      <p class="hint chi-tu-luan">
         Mỗi dòng là một bước. Nhấn <kbd>Enter</kbd> để xuống bước mới.
         Gõ nhanh: <kbd>/</kbd> phân số, <kbd>^</kbd> số mũ, <kbd>sqrt</kbd> căn,
         <kbd>goc</kbd> ∠, <kbd>tamgiac</kbd> △, <kbd>vuong</kbd> ⊥, <kbd>songsong</kbd> ∥,
@@ -225,6 +229,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/ket-noi.js"></script>
   <script src="js/ve-hinh.js"></script>
+  <script src="js/cau-hoi.js"></script>
 
   <script>
     const TEN_DO_KHO = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
@@ -320,7 +325,8 @@
       ];
     }
 
-    let deDangChon = null;   // đề đang hiển thị
+    let deDangChon = null;
+    let oKhachQuan = null;   // phần chọn đáp án của câu khách quan đang hiện   // đề đang hiển thị
     let oDangGo = null;      // ô math-field vừa được bấm vào
 
     // ---------- Tiện ích ----------
@@ -477,22 +483,36 @@
 
     // ---------- Nộp bài ----------
     async function nopBai() {
-      const cacBuoc = [...document.querySelectorAll('#cac-buoc math-field')]
-        .map(o => o.value.trim())
-        .filter(latex => latex !== '');
+      const khachQuan = CauHoi.laKhachQuan(deDangChon);
+      let cacBuoc, lenhVe = '';
+      if (khachQuan) {
+        // Câu khách quan: chỉ gửi một câu trả lời ("B", "DSDS" hoặc đáp số)
+        const traLoi = oKhachQuan.layTraLoi();
+        if (!traLoi) {
+          const thieu = deDangChon.loai === 'trac_nghiem' ? 'Em chưa chọn đáp án.'
+            : deDangChon.loai === 'dung_sai' ? (oKhachQuan.soY() === 1 ? 'Em chọn Đúng hoặc Sai nhé.' : `Em chọn Đúng hoặc Sai cho đủ ${oKhachQuan.soY()} ý nhé (mới chọn ${oKhachQuan.soYDaChon()}/${oKhachQuan.soY()}).`)
+            : 'Em chưa điền đáp số.';
+          return thongBao('thong-bao', thieu, 'loi');
+        }
+        cacBuoc = [traLoi];
+      } else {
+        cacBuoc = [...document.querySelectorAll('#cac-buoc math-field')]
+          .map(o => o.value.trim())
+          .filter(latex => latex !== '');
 
-      if (cacBuoc.length === 0) {
-        return thongBao('thong-bao', 'Bạn chưa viết bước nào.', 'loi');
-      }
-      // MathLive ghi ô trống chưa điền thành \placeholder{}
-      const buocThieu = cacBuoc.findIndex(latex => latex.includes('\\placeholder'));
-      if (buocThieu !== -1) {
-        return thongBao('thong-bao', `Bước ${buocThieu + 1} còn ô trống chưa điền.`, 'loi');
-      }
+        if (cacBuoc.length === 0) {
+          return thongBao('thong-bao', 'Bạn chưa viết bước nào.', 'loi');
+        }
+        // MathLive ghi ô trống chưa điền thành \placeholder{}
+        const buocThieu = cacBuoc.findIndex(latex => latex.includes('\\placeholder'));
+        if (buocThieu !== -1) {
+          return thongBao('thong-bao', `Bước ${buocThieu + 1} còn ô trống chưa điền.`, 'loi');
+        }
 
-      const lenhVe = document.getElementById('lenh-ve').value.trim();
-      if (lenhVe && capNhatHinh().loi.length) {
-        return thongBao('thong-bao', 'Hình vẽ còn lỗi, hãy sửa các dòng báo đỏ trong khung Hình vẽ.', 'loi');
+        lenhVe = document.getElementById('lenh-ve').value.trim();
+        if (lenhVe && capNhatHinh().loi.length) {
+          return thongBao('thong-bao', 'Hình vẽ còn lỗi, hãy sửa các dòng báo đỏ trong khung Hình vẽ.', 'loi');
+        }
       }
 
       const { data: { session } } = await db.auth.getSession();
@@ -517,7 +537,8 @@
 
       lamMoiOGiai();
       xoaHinh();
-      thongBao('thong-bao', `⏳ Đã nộp ${cacBuoc.length} bước, đang chấm bài…`, 'tin');
+      if (khachQuan) oKhachQuan = CauHoi.ve(document.getElementById('khu-khach-quan'), deDangChon);
+      thongBao('thong-bao', khachQuan ? '⏳ Đã nộp, đang chấm…' : `⏳ Đã nộp ${cacBuoc.length} bước, đang chấm bài…`, 'tin');
       await taiBaiDaNop();
       await chamBai(moi.id);
     }
@@ -537,7 +558,7 @@
         if (kq.diem === null || kq.diem === undefined) {
           thongBao('thong-bao', '📝 ' + (kq.nhan_xet_chung || 'Bài đã được lưu, chưa có điểm.'), 'tin');
         } else {
-          thongBao('thong-bao', `${kq.diem >= 8 ? '🎉' : kq.diem >= 5 ? '👍' : '💪'} Điểm của em: ${String(kq.diem).replace('.', ',')}/10. Xem nhận xét từng bước bên dưới.`, kq.diem >= 5 ? 'ok' : 'tin');
+          thongBao('thong-bao', `${kq.diem >= 8 ? '🎉' : kq.diem >= 5 ? '👍' : '💪'} Điểm của em: ${String(kq.diem).replace('.', ',')}/10. ${kq.che_do === 'tu_dong' ? kq.nhan_xet_chung : 'Xem nhận xét từng bước bên dưới.'}`, kq.diem >= 5 ? 'ok' : 'tin');
         }
       } catch (e) {
         thongBao('thong-bao', 'Bài đã nộp nhưng chưa chấm được: ' + e.message + '. Em có thể bấm "Chấm ngay" ở bài đã nộp để thử lại.', 'loi');
@@ -563,7 +584,7 @@
         const nx = bai.nhan_xet || null;
         const diem = bai.diem === null || bai.diem === undefined ? null : String(bai.diem).replace('.', ',');
         const nhan = !nx ? '⏳ Chờ chấm' : diem === null ? '📝 Chờ thầy cô chấm' : `Điểm: ${diem}/10`;
-        const buoc = (bai.cac_buoc || []).map((b, i) => {
+        const buoc = CauHoi.laKhachQuan(deDangChon) ? '' : (bai.cac_buoc || []).map((b, i) => {
           const tt = nx?.cac_buoc?.[i] || {};
           const lop = tt.trang_thai || '';
           return `<li class="${lop}"><span class="dau">${DAU[lop] || ''}</span>${latexThanhHTML(String(b))}` +
@@ -580,11 +601,12 @@
             <span>${new Date(bai.created_at).toLocaleString('vi-VN')}</span>
             <b class="diem">${nhan}</b>
           </div>
-          <ol style="list-style:none;padding-left:0">${buoc}</ol>
+          ${CauHoi.laKhachQuan(deDangChon) ? CauHoi.ketQuaHTML(deDangChon, bai) : `<ol style="list-style:none;padding-left:0">${buoc}</ol>`}
           ${bai.hinh_ve ? `<div class="nop-hinh">${VeHinh.ve(bai.hinh_ve).svg}</div>` : ''}
           ${chung}
         </div>`;
       }).join('');
+      CauHoi.veCongThucKetQua(document.getElementById('ds-da-nop'));
       document.querySelectorAll('#ds-da-nop .nut-cham').forEach(n => n.addEventListener('click', () => {
         n.disabled = true; n.textContent = 'Đang chấm…';
         chamBai(Number(n.dataset.id));
@@ -601,14 +623,24 @@
           <span class="tag">Lớp ${de.khoi_lop}</span>
           <span class="tag pink">${anToan(de.chu_de)}</span>
           <span class="tag yellow">${TEN_DO_KHO[de.do_kho] || ''}</span>
+          ${CauHoi.laKhachQuan(de) ? `<span class="tag">${CauHoi.TEN_DANG[de.loai]}</span>` : ''}
         </div>
-        <p class="problem">${anToan(de.de_bai)}</p>`;
+        <p class="problem">${anToan(de.de_bai)}</p>
+        ${de.hinh_ve ? `<div class="nop-hinh">${VeHinh.ve(de.hinh_ve).svg}</div>` : ''}`;
       veCongThuc(the);
       document.querySelectorAll('.item').forEach(el =>
         el.classList.toggle('active', Number(el.dataset.id) === de.id));
       document.getElementById('khung-loi-giai').hidden = false;
       lamMoiOGiai();
       xoaHinh();
+      // Câu khách quan: hiện phần chọn đáp án, ẩn ô viết từng bước
+      const khachQuan = CauHoi.laKhachQuan(de);
+      document.querySelectorAll('.chi-tu-luan').forEach(el => { el.hidden = khachQuan; });
+      const khuKQ = document.getElementById('khu-khach-quan');
+      khuKQ.hidden = !khachQuan;
+      document.getElementById('tieu-de-lam-bai').textContent = khachQuan ? '🎯 Chọn câu trả lời' : '✍️ Lời giải của bạn';
+      oKhachQuan = khachQuan ? CauHoi.ve(khuKQ, de) : null;
+      if (!khachQuan) khuKQ.innerHTML = '';
       taiBaiDaNop();
     }
 
@@ -639,7 +671,7 @@
 
       const { data: dsDe, error } = await db
         .from('problems')
-        .select('id, khoi_lop, chu_de, de_bai, do_kho, ngay_dang')
+        .select('*')   // gồm cả hinh_ve nếu đề có hình
         .order('ngay_dang', { ascending: true });
 
       if (error) return baoLoiDe(dichLoi(error));

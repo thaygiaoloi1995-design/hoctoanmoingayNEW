@@ -86,6 +86,8 @@
   <script src="js/ket-noi.js"></script>
   <script src="js/tien-ich.js"></script>
   <script src="js/trinh-soan.js"></script>
+  <script src="js/ve-hinh.js"></script>
+  <script src="js/cau-hoi.js"></script>
   <script>
     let phien = null;
     let dsDe = [], dsCau = [];                 // tất cả đề thi và các câu
@@ -197,7 +199,7 @@
         if (error) return thongBao('tb-chung', dichLoi(error), 'loi');
         luot = data;
       }
-      const { data: deBai, error } = await db.from('problems').select('id, de_bai, chu_de, khoi_lop').in('id', cau.map(c => c.problem_id));
+      const { data: deBai, error } = await db.from('problems').select('*').in('id', cau.map(c => c.problem_id));
       if (error) return thongBao('tb-chung', dichLoi(error), 'loi');
 
       document.getElementById('khu-chon-de').hidden = true;
@@ -213,11 +215,18 @@
         const p = deBai.find(x => x.id === c.problem_id) || { de_bai: '(không tải được đề)' };
         const the = document.createElement('div');
         the.className = 'card';
-        the.innerHTML = `<div class="cau-so">Câu ${i + 1}${Number(c.he_so) !== 1 ? ` <span class="tag vang">hệ số ${diemDep(c.he_so)}</span>` : ''}</div>
-          <p class="problem">${anToan(p.de_bai)}</p><div class="o-giai"></div>`;
+        the.innerHTML = `<div class="cau-so">Câu ${i + 1}${CauHoi.laKhachQuan(p) ? ` <span class="tag xam">${CauHoi.TEN_DANG[p.loai]}</span>` : ''}${Number(c.he_so) !== 1 ? ` <span class="tag vang">hệ số ${diemDep(c.he_so)}</span>` : ''}</div>
+          <p class="problem">${anToan(p.de_bai)}</p>
+          ${p.hinh_ve ? `<div style="text-align:center">${VeHinh.ve(p.hinh_ve).svg}</div>` : ''}<div class="o-giai"></div>`;
         khung.appendChild(the);
         veCongThuc(the.querySelector('.problem'));
-        oGiai[c.problem_id] = TrinhSoan.tao(the.querySelector('.o-giai'));
+        if (CauHoi.laKhachQuan(p)) {
+          // Câu khách quan: bọc lại cho giống ô viết từng bước để phần nộp bài dùng chung
+          const o = CauHoi.ve(the.querySelector('.o-giai'), p);
+          oGiai[c.problem_id] = { layBuoc: () => (o.layTraLoi() ? [o.layTraLoi()] : []), conOTrong: () => 0, khoa: o.khoa };
+        } else {
+          oGiai[c.problem_id] = TrinhSoan.tao(the.querySelector('.o-giai'));
+        }
       });
 
       dangThi = { luot, de, cau, oGiai, daNop: false };
@@ -291,7 +300,7 @@
       const cau = caucuaDe(de.id);
       const [{ data: bai }, { data: deBai }] = await Promise.all([
         db.from('submissions').select('id, luot_thi_id, problem_id, cac_buoc, diem, nhan_xet').eq('luot_thi_id', luot.id),
-        db.from('problems').select('id, de_bai').in('id', cau.map(c => c.problem_id))
+        db.from('problems').select('*').in('id', cau.map(c => c.problem_id))
       ]);
       const tong = tinhTong(luot, de, bai || []);
       document.getElementById('kq-tieu-de').textContent = '📋 ' + de.ten;
@@ -305,7 +314,11 @@
         const b = (bai || []).find(x => x.problem_id === c.problem_id);
         let than;
         if (!b) than = '<p class="hint">Em bỏ trống câu này.</p>';
-        else {
+        else if (CauHoi.laKhachQuan(p)) {
+          const nx = b.nhan_xet;
+          than = nx ? CauHoi.ketQuaHTML(p, b) + (nx.nhan_xet_chung ? `<div class="nx-chung">💬 ${anToan(nx.nhan_xet_chung)}</div>` : '')
+                    : `<p>Em trả lời: <b>${anToan(String((b.cac_buoc || [])[0] || ''))}</b></p><button class="btn btn-ghost btn-nho" data-cham="${b.id}">Chấm ngay</button>`;
+        } else {
           const nx = b.nhan_xet;
           than = `<ol class="buoc-kq">${(b.cac_buoc || []).map((buoc, k) => {
               const t = nx?.cac_buoc?.[k] || {};
@@ -316,7 +329,7 @@
         }
         const diem = b && b.nhan_xet ? `<span class="tag ${b.diem >= 5 ? 'xanh' : 'do'}">${diemDep(b.diem)}/10</span>` : (b ? '<span class="tag vang">Chờ chấm</span>' : '<span class="tag xam">0/10</span>');
         return `<div class="card"><div class="cau-so" style="display:flex;justify-content:space-between">Câu ${i + 1} ${diem}</div>
-          <p class="problem">${anToan(p.de_bai)}</p>${than}</div>`;
+          <p class="problem">${anToan(p.de_bai)}</p>${p.hinh_ve ? `<div style="text-align:center">${VeHinh.ve(p.hinh_ve).svg}</div>` : ''}${than}</div>`;
       }).join('');
       veCongThuc(khung);
       khung.querySelectorAll('[data-cham]').forEach(n => n.addEventListener('click', async () => {

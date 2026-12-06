@@ -1,6 +1,7 @@
 // @ts-nocheck
 // =====================================================================
 // HỌC TOÁN MỖI NGÀY · Hàm chấm bài chạy trên Supabase (Edge Function "cham-bai")
+// Chấm: tự luận (đáp án cuối + AI từng bước) và câu khách quan (trắc nghiệm, đúng/sai, trả lời ngắn)
 // Cách cài: Supabase > Edge Functions > Deploy a new function > Via Editor,
 //           đặt tên cham-bai, xóa code mẫu, dán TOÀN BỘ file này, bấm Deploy.
 //
@@ -405,6 +406,44 @@ async function chamBangAI({ de, dapAn, cacBuoc, hinhVe, t1 }) {
   };
 }
 
+// ---------------- Chấm tự động câu khách quan (không dùng AI) ----------------
+function docSoThuc(s) {
+  const v = String(s ?? '').trim().replace(/\s/g, '').replace(',', '.');
+  if (/^-?\d+(\.\d+)?\/-?\d+(\.\d+)?$/.test(v)) { const [a, b] = v.split('/'); return Number(a) / Number(b); }
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(v) ? Number(v) : NaN;
+}
+const soDep = (s) => String(s ?? '').replace('.', ',');
+
+function chamKhachQuan(de, dapAn, traLoiGoc) {
+  const dung = String(dapAn?.dap_an ?? '').trim();
+  const traLoi = String(traLoiGoc ?? '').trim();
+  const chung = { che_do: 'tu_dong', loai: de.loai, tra_loi: traLoi, cac_buoc: [], goi_y: '',
+                  loi_giai: dapAn?.loi_giai_mau || '', ghi_chu: 'Chấm tự động theo đáp án.' };
+  if (!dung) return { ...chung, diem: null, dap_an_dung: null, nhan_xet_chung: 'Đề chưa có đáp án, thầy cô sẽ chấm sau.' };
+
+  if (de.loai === 'trac_nghiem') {
+    const dungKhong = traLoi.toUpperCase() === dung.toUpperCase();
+    return { ...chung, diem: dungKhong ? 10 : 0, dap_an_dung: dung,
+      nhan_xet_chung: dungKhong ? 'Chính xác! 🎉' : (traLoi ? `Chưa đúng. Em chọn ${traLoi.toUpperCase()}, đáp án đúng là ${dung}.` : `Em chưa chọn đáp án. Đáp án đúng là ${dung}.`) };
+  }
+  if (de.loai === 'dung_sai') {
+    // 4 ý: thang đề thi THPT (đúng 1 ý 0,1; 2 ý 0,25; 3 ý 0,5; 4 ý 1 điểm, quy ra thang 10)
+    // 1 đến 3 ý: chia đều theo số ý đúng (1 ý: đúng 10, sai 0)
+    const t = traLoi.toUpperCase(), n = dung.length;
+    const chiTiet = Array.from({ length: n }, (_, i) => t[i] === dung[i]);
+    const k = chiTiet.filter(Boolean).length;
+    const diem = n === 4 ? [0, 1, 2.5, 5, 10][k] : Math.round(k / n * 40) / 4;
+    const nhan = n === 1 ? (k ? 'Chính xác! 🎉' : `Chưa đúng. Mệnh đề này ${dung === 'D' ? 'ĐÚNG' : 'SAI'}.`)
+      : k === n ? `Đúng cả ${n} ý! 🎉` : `Em đúng ${k}/${n} ý.`;
+    return { ...chung, diem, dap_an_dung: dung, chi_tiet: chiTiet, nhan_xet_chung: nhan };
+  }
+  // tra_loi_ngan: so sánh giá trị số
+  const a = docSoThuc(traLoi), b = docSoThuc(dung);
+  const dungKhong = isFinite(a) && isFinite(b) && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  return { ...chung, diem: dungKhong ? 10 : 0, dap_an_dung: dung,
+    nhan_xet_chung: dungKhong ? 'Chính xác! 🎉' : (isFinite(a) ? `Chưa đúng. Đáp số đúng là ${soDep(dung)}.` : `Câu trả lời phải là một số. Đáp số đúng là ${soDep(dung)}.`) };
+}
+
 // ---------------- Hàm chính ----------------
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -427,9 +466,16 @@ Deno.serve(async (req) => {
     if (!bai || bai.user_id !== nguoi.id) return traVe(404, { loi: 'Không tìm thấy bài làm' });
     if (bai.nhan_xet) return traVe(200, { diem: bai.diem, ...bai.nhan_xet });   // đã chấm rồi
 
-    const [de] = await sb.doc(`problems?id=eq.${bai.problem_id}&select=de_bai,khoi_lop,chu_de`);
+    const [de] = await sb.doc(`problems?id=eq.${bai.problem_id}&select=de_bai,khoi_lop,chu_de,loai,lua_chon`);
     const [dapAn] = await sb.doc(`problem_answers?problem_id=eq.${bai.problem_id}&select=dap_an,loi_giai_mau`);
     const cacBuoc = Array.isArray(bai.cac_buoc) ? bai.cac_buoc.map(String) : [];
+
+    // Câu khách quan (trắc nghiệm, đúng/sai, trả lời ngắn): chấm ngay theo đáp án, không tốn lượt AI
+    if (de && de.loai && de.loai !== 'tu_luan') {
+      const kq = chamKhachQuan(de, dapAn, cacBuoc[0]);
+      await sb.sua('submissions', `id=eq.${bai.id}`, { diem: kq.diem, nhan_xet: kq });
+      return traVe(200, kq);
+    }
 
     // 3. Tầng 1: so đáp án cuối (miễn phí, luôn chạy)
     const t1 = dapAn ? soSanhDapAn(dapAn.dap_an, cacBuoc[cacBuoc.length - 1]) : { khop: null, ly_do: 'Đề chưa có đáp án' };
