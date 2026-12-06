@@ -132,6 +132,22 @@
     .item:hover { border-color: var(--line); }
     .item.active { border-color: var(--main); }
     .item small { color: var(--muted); display: block; margin-bottom: 2px; }
+    .item .moi { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 99px; background: var(--main); color: #fff; font-size: .75rem; font-weight: 700; }
+
+    /* Chọn khối lớp */
+    .chon-lop { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 18px; }
+    .chon-lop button { padding: 8px 18px; border-radius: 99px; border: 2px solid var(--line); background: #fff; color: var(--main-dark); font-family: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; }
+    .chon-lop button:hover { border-color: var(--main); }
+    .chon-lop button.dang-chon { background: var(--grad); border-color: transparent; color: #fff; }
+    .chon-lop button span { font-weight: 500; opacity: .8; font-size: .8rem; }
+    .nhom-lop { margin: 22px 0 2px; color: var(--main-dark); font-size: 1.15rem; }
+    .nhom-chu-de { margin: 10px 0 -2px; font-size: .95rem; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .nhom-chu-de::before { content: ''; width: 6px; height: 18px; border-radius: 3px; background: var(--grad); }
+    .nhom-chu-de span { color: var(--muted); font-weight: 500; font-size: .85rem; }
+    .chon-chu-de { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .chon-chu-de button { padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-family: inherit; font-size: .85rem; cursor: pointer; }
+    .chon-chu-de button:hover { border-color: var(--main); }
+    .chon-chu-de button.dang-chon { background: var(--main); border-color: var(--main); color: #fff; font-weight: 700; }
 
     @media (max-width: 560px) {
       .step { grid-template-columns: 1fr 36px; }
@@ -168,6 +184,7 @@
   <main class="container">
     <h1>📝 Bài hôm nay</h1>
     <p class="date" id="ngay"></p>
+    <div class="chon-lop" id="chon-lop"></div>
 
     <!-- ĐỀ BÀI -->
     <section class="card" id="the-de"><p>Đang tải đề bài…</p></section>
@@ -221,7 +238,8 @@
       <div id="ds-da-nop"></div>
     </section>
 
-    <h2 style="margin-top: 34px;">Các bài khác</h2>
+    <h2 style="margin-top: 34px;" id="tieu-de-ds">Các bài khác</h2>
+    <div class="chon-chu-de" id="chon-chu-de"></div>
     <div class="list" id="danh-sach"></div>
   </main>
 
@@ -677,26 +695,112 @@
       if (error) return baoLoiDe(dichLoi(error));
       if (!dsDe || dsDe.length === 0) return baoLoiDe('Chưa có đề nào trong bảng problems.');
 
-      const danhSach = document.getElementById('danh-sach');
-      danhSach.innerHTML = dsDe.map(de => `
-        <div class="item" data-id="${de.id}">
-          <small>${dinhDangNgay(de.ngay_dang)} · Lớp ${de.khoi_lop} · ${anToan(de.chu_de)}</small>
-          <span>${anToan(de.de_bai)}</span>
-        </div>`).join('');
-      veCongThuc(danhSach);
-      danhSach.querySelectorAll('.item').forEach(el => el.addEventListener('click', () => {
-        hienDe(dsDe.find(de => de.id === Number(el.dataset.id)));
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }));
+      // ----- Chia đề theo khối lớp -----
+      const cacLop = [...new Set(dsDe.map(de => de.khoi_lop))].sort((x, y) => x - y);
+      const deCuaLop = lop => lop === 'tat-ca' ? dsDe : dsDe.filter(de => de.khoi_lop === lop);
 
-      // Mở đúng đề khi đi từ trang Tiến độ (bai-hom-nay.html?de=3)
-      const deChon = Number(new URLSearchParams(location.search).get('de'));
-      const deHomNay =
-        dsDe.find(de => de.id === deChon) ||
-        dsDe.find(de => de.ngay_dang === ngay) ||
-        [...dsDe].reverse().find(de => de.ngay_dang && de.ngay_dang < ngay) ||
-        dsDe[0];
-      hienDe(deHomNay);
+      // Đề "hôm nay" của một nhóm đề: đúng ngày hôm nay, nếu không có thì đề gần nhất trước đó
+      function chonDeHomNay(ds) {
+        return ds.find(de => de.ngay_dang === ngay) ||
+          [...ds].reverse().find(de => de.ngay_dang && de.ngay_dang < ngay) ||
+          ds[0];
+      }
+
+      // Các chủ đề của một nhóm đề, xếp theo ngày xuất hiện đầu tiên của chủ đề
+      function cacChuDe(ds) {
+        const thuTu = [];
+        ds.forEach(de => { if (!thuTu.includes(de.chu_de)) thuTu.push(de.chu_de); });
+        return thuTu;
+      }
+
+      let lopDangChon = null, chuDeDangChon = null;   // null = mọi chủ đề
+
+      function theDe(de) {
+        return `
+          <div class="item" data-id="${de.id}">
+            <small>${dinhDangNgay(de.ngay_dang)}${de.ngay_dang === ngay ? '<span class="moi">Hôm nay</span>' : ''} · Lớp ${de.khoi_lop} · ${anToan(de.chu_de)}</small>
+            <span>${anToan(de.de_bai)}</span>
+          </div>`;
+      }
+
+      // Một khối lớp: chia nhóm theo chủ đề
+      function nhomTheoChuDe(ds) {
+        return cacChuDe(ds).map(cd => {
+          const cua = ds.filter(de => de.chu_de === cd);
+          return `<h3 class="nhom-chu-de">${anToan(cd)} <span>· ${cua.length} bài</span></h3>` + cua.map(theDe).join('');
+        }).join('');
+      }
+
+      function veDanhSach() {
+        const lop = lopDangChon;
+        const danhSach = document.getElementById('danh-sach');
+        let ds = deCuaLop(lop);
+        if (chuDeDangChon) ds = ds.filter(de => de.chu_de === chuDeDangChon);
+        document.getElementById('tieu-de-ds').textContent =
+          lop === 'tat-ca' ? 'Tất cả các bài' :
+          chuDeDangChon ? `Lớp ${lop} · ${chuDeDangChon}` : `Các bài lớp ${lop}`;
+        danhSach.innerHTML = lop === 'tat-ca'
+          ? cacLop.map(l => `<h3 class="nhom-lop">Lớp ${l}</h3>` + nhomTheoChuDe(deCuaLop(l))).join('')
+          : nhomTheoChuDe(ds);
+        veCongThuc(danhSach);
+        danhSach.querySelectorAll('.item').forEach(el => {
+          if (deDangChon && Number(el.dataset.id) === deDangChon.id) el.classList.add('active');
+          el.addEventListener('click', () => {
+            hienDe(dsDe.find(de => de.id === Number(el.dataset.id)));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+      }
+
+      // Hàng nút chủ đề (chỉ hiện khi đã chọn một khối lớp)
+      function veNutChuDe() {
+        const thanh = document.getElementById('chon-chu-de');
+        if (lopDangChon === 'tat-ca') { thanh.innerHTML = ''; return; }
+        const ds = deCuaLop(lopDangChon);
+        thanh.innerHTML = `<button type="button" data-cd="">Mọi chủ đề</button>` +
+          cacChuDe(ds).map(cd => `<button type="button" data-cd="${anToan(cd)}">${anToan(cd)}</button>`).join('');
+        thanh.querySelectorAll('button').forEach(nut => {
+          nut.classList.toggle('dang-chon', (nut.dataset.cd || null) === chuDeDangChon);
+          nut.addEventListener('click', () => {
+            chuDeDangChon = nut.dataset.cd || null;
+            veNutChuDe();
+            veDanhSach();
+            // Nếu đề đang mở không thuộc chủ đề vừa chọn thì mở đề hôm nay của chủ đề đó
+            if (chuDeDangChon && deDangChon.chu_de !== chuDeDangChon) {
+              hienDe(chonDeHomNay(deCuaLop(lopDangChon).filter(de => de.chu_de === chuDeDangChon)));
+            }
+          });
+        });
+      }
+
+      function chonLop(lop, deMuonMo) {
+        try { localStorage.setItem('khoi-lop', String(lop)); } catch (e) {}
+        lopDangChon = lop;
+        chuDeDangChon = null;
+        document.querySelectorAll('#chon-lop button').forEach(nut =>
+          nut.classList.toggle('dang-chon', nut.dataset.lop === String(lop)));
+        hienDe(deMuonMo || chonDeHomNay(deCuaLop(lop)));
+        veNutChuDe();
+        veDanhSach();
+      }
+
+      const thanhLop = document.getElementById('chon-lop');
+      thanhLop.innerHTML = cacLop.map(l =>
+        `<button type="button" data-lop="${l}">Lớp ${l} <span>(${deCuaLop(l).length})</span></button>`).join('') +
+        `<button type="button" data-lop="tat-ca">Tất cả <span>(${dsDe.length})</span></button>`;
+      thanhLop.querySelectorAll('button').forEach(nut => nut.addEventListener('click', () =>
+        chonLop(nut.dataset.lop === 'tat-ca' ? 'tat-ca' : Number(nut.dataset.lop))));
+
+      // Mở đúng đề khi đi từ trang Tiến độ (bai-hom-nay.html?de=3) -> chuyển sang lớp của đề đó
+      const deChon = dsDe.find(de => de.id === Number(new URLSearchParams(location.search).get('de')));
+      if (deChon) return chonLop(deChon.khoi_lop, deChon);
+
+      // Nhớ lớp đã chọn lần trước; lần đầu thì lấy lớp của đề hôm nay
+      let lopDaLuu = null;
+      try { lopDaLuu = localStorage.getItem('khoi-lop'); } catch (e) {}
+      if (lopDaLuu === 'tat-ca') return chonLop('tat-ca');
+      const lopNho = Number(lopDaLuu);
+      chonLop(cacLop.includes(lopNho) ? lopNho : chonDeHomNay(dsDe).khoi_lop);
     });
   </script>
 </body>
