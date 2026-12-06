@@ -3,13 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Học toán mỗi ngày · Luyện toán tự luận, chấm từng bước</title>
-  <meta name="description" content="Học toán mỗi ngày: học sinh viết lời giải tự luận trên máy tính và được chấm từng bước như thầy cô. Luyện đề, thi thử, theo dõi tiến độ.">
+  <title>Học toán mỗi ngày · Trắc nghiệm, tự luận, chấm và nhận xét từng câu</title>
+  <meta name="description" content="Học toán mỗi ngày: trắc nghiệm, đúng/sai, trả lời ngắn và tự luận; gõ lời giải nhanh gọn, câu nào cũng được chấm và nhận xét. Luyện đề, thi thử, theo dõi tiến độ.">
   <meta property="og:title" content="Học toán mỗi ngày">
   <meta property="og:description" content="Mỗi ngày một ít, viết lời giải như trên giấy và được chấm từng bước.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <!-- MathLive: ô gõ công thức ở phần Gõ thử -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathlive"></script>
   <style>
 /* ===== MÀU SẮC CHUNG (đổi ở đây là đổi cả trang) ===== */
 :root {
@@ -235,7 +239,54 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
   .contact-form .row { grid-template-columns: 1fr; gap: 0; }
 }
 
-</style>
+/* ===== Gõ thử: ô viết lời giải (giống trang Bài hôm nay) ===== */
+math-field {
+  display: block; width: 100%; min-height: 50px; font-size: 1.3rem; padding: 6px 12px;
+  border: 1.5px solid #F5D9C6; border-radius: 12px; background: #fff;
+  --caret-color: var(--main); --selection-background-color: #FFE3CC; --placeholder-color: #C4AFA3;
+}
+math-field:focus-within { outline: none; border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
+.try-box { max-width: 760px; }
+.try-de { margin-bottom: 8px; }
+.try-tag { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .8rem; font-weight: 700; background: #FFEBDB; color: var(--main-dark); margin-bottom: 6px; }
+.try-box .problem { font-size: 1.2rem; margin-bottom: 8px; }
+.try-goi-y { background: #FFF7E1; border-radius: 12px; padding: 8px 14px; margin-bottom: 10px; font-size: .9rem; }
+.try-goi-y summary { cursor: pointer; font-weight: 700; color: #7A5A00; }
+.try-goi-y p { margin-top: 6px; }
+.try-box kbd { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-family: inherit; font-size: .8rem; }
+.try-meo { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+.try-nut { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+#ket-qua-thu { margin-top: 18px; padding-top: 16px; border-top: 1.5px dashed var(--line); }
+.try-steps li { align-items: center; gap: 10px; }
+.try-steps li span { font-family: inherit; }
+.try-ghi-chu { color: var(--muted); font-size: .8rem; margin-top: 10px; }
+.trinh-soan { margin-top: 6px; }
+.ts-mo-bang, .ts-them { padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; font-family: inherit; font-size: .85rem; font-weight: 600; color: var(--main-dark); cursor: pointer; }
+.ts-them { margin-top: 4px; }
+.ts-bang { margin: 10px 0; padding: 10px; background: var(--tint); border-radius: 14px; }
+.ts-tab { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ts-tab button { padding: 4px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; font-family: inherit; font-size: .8rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.ts-tab button.active { background: var(--main); border-color: var(--main); color: #fff; }
+.ts-nut { display: flex; flex-wrap: wrap; gap: 5px; }
+.ts-nut button { min-width: 42px; height: 38px; padding: 0 6px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; }
+.ts-nut button:hover { border-color: var(--main); }
+.ts-buoc { display: grid; grid-template-columns: 58px 66px 1fr 32px; gap: 8px; align-items: center; margin: 8px 0; }
+.ts-so { font-weight: 600; color: var(--muted); font-size: .85rem; }
+.ts-xoa { width: 32px; height: 32px; border-radius: 50%; border: none; background: #FFECEC; color: #B42318; cursor: pointer; }
+.nut-che-do { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; min-height: 48px; padding: 4px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--main-dark); font-family: inherit; line-height: 1.1; cursor: pointer; }
+.nut-che-do b { font-size: 1.05rem; font-family: Georgia, 'Times New Roman', serif; }
+.nut-che-do span { font-size: .68rem; font-weight: 700; }
+.nut-che-do.dang-chu { background: #E3FAF3; border-color: #16C79A; color: #0B7A5E; }
+.nut-che-do.dang-chu b { font-family: inherit; }
+math-field.dang-viet-chu { border-color: #16C79A !important; }
+.goi-y-che-do { font-size: .85rem; color: var(--muted); background: var(--tint); border-radius: 10px; padding: 8px 12px; margin: 8px 0 6px; }
+.goi-y-che-do kbd { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-family: inherit; font-size: .8rem; }
+@media (max-width: 560px) {
+  .try-box { padding: 20px 16px; }
+  .ts-buoc { grid-template-columns: 66px 1fr 32px; }
+  .ts-so { grid-column: 1 / -1; margin-bottom: -6px; }
+}
+  </style>
 </head>
 <body>
 
@@ -244,15 +295,15 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
     <div class="container nav-inner">
       <a href="#top" class="logo">
         <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true">
-  <defs><linearGradient id="lg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC93C"/><stop offset="1" stop-color="#FF7A1A"/></linearGradient></defs>
-  <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg3)"/>
-  <g stroke="#fff" stroke-width="3" stroke-linecap="round">
-    <line x1="24" y1="7" x2="24" y2="12"/><line x1="10" y1="14" x2="13.5" y2="17.5"/><line x1="38" y1="14" x2="34.5" y2="17.5"/>
-    <line x1="6" y1="28" x2="10.5" y2="28"/><line x1="42" y1="28" x2="37.5" y2="28"/>
-  </g>
-  <circle cx="24" cy="29" r="11" fill="#fff"/>
-  <text x="24" y="34.5" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="#FF7A1A">π</text>
-</svg>
+          <defs><linearGradient id="lg-logo1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC93C"/><stop offset="1" stop-color="#FF7A1A"/></linearGradient></defs>
+          <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg-logo1)"/>
+          <g stroke="#fff" stroke-width="3" stroke-linecap="round">
+            <line x1="24" y1="7" x2="24" y2="12"/><line x1="10" y1="14" x2="13.5" y2="17.5"/><line x1="38" y1="14" x2="34.5" y2="17.5"/>
+            <line x1="6" y1="28" x2="10.5" y2="28"/><line x1="42" y1="28" x2="37.5" y2="28"/>
+          </g>
+          <circle cx="24" cy="29" r="11" fill="#fff"/>
+          <text x="24" y="34.5" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="#FF7A1A">π</text>
+        </svg>
         <span>Học toán <b>mỗi ngày</b></span>
       </a>
       <button class="menu-toggle" aria-label="Mở menu" aria-expanded="false">☰</button>
@@ -264,7 +315,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
         <a href="#hop-tac">Hợp tác</a>
         <a href="#tai-lieu">Tài liệu</a>
         <a href="#ve-chung-toi">Về chúng tôi</a>
-        <a href="dang-nhap.html">Đăng nhập</a>
         <a href="#lien-he" class="btn btn-small">Liên hệ</a>
       </nav>
     </div>
@@ -280,8 +330,8 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
       <div class="container hero-inner">
         <div class="hero-text">
           <span class="pill">✨ Mỗi ngày một ít, giỏi lên từng chút</span>
-          <h1>Viết lời giải toán như trên giấy, <span class="grad-text">được chấm từng bước</span> như thầy cô.</h1>
-          <p class="lead">Học sinh gõ lời giải tự luận trên máy tính, hệ thống chỉ ra bước làm đúng, bước sai đầu tiên và gợi ý cách sửa. Chỉ vài phút mỗi ngày là đủ để giữ nhịp học.</p>
+          <h1>Đủ dạng bài, gõ lời giải nhanh gọn, <span class="grad-text">câu nào cũng được chấm và nhận xét</span>.</h1>
+          <p class="lead">Trắc nghiệm 4 đáp án, đúng/sai, trả lời ngắn và tự luận trong cùng một nơi. Bàn phím công thức, ký hiệu hình học và công cụ vẽ hình giúp viết lời giải như trên giấy; mỗi câu được chấm điểm, chỉ rõ bước đúng, bước sai và gợi ý cách sửa.</p>
           <div class="hero-actions">
             <a href="#go-thu" class="btn btn-primary">Gõ thử ngay</a>
             <a href="#lien-he" class="btn btn-ghost">Nhận tư vấn</a>
@@ -297,22 +347,22 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
         <div class="hero-card">
           <div class="card-top">
             <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
-            <span class="card-title">Bài hôm nay · Lớp 9</span>
+            <span class="card-title">Bài hôm nay · Lớp 6</span>
           </div>
-          <p class="problem">Giải phương trình: <i>x</i>² − 5<i>x</i> + 6 = 0</p>
+          <p class="problem">Tìm số tự nhiên <i>x</i>, biết: 2<i>x</i> + 15 = 47</p>
           <ol class="steps">
-            <li class="ok"><span>Δ = 25 − 24 = 1</span><em>✓ Đúng</em></li>
-            <li class="ok"><span>√Δ = 1</span><em>✓ Đúng</em></li>
-            <li class="bad"><span><i>x</i>₁ = (5 + 1) / 2 = 4</span><em>✗ Xem lại</em></li>
-            <li class="todo"><span><i>x</i>₂ = (5 − 1) / 2 = 2</span><em>…</em></li>
+            <li class="ok"><span>2<i>x</i> = 47 − 15</span><em>✓ Đúng</em></li>
+            <li class="ok"><span>2<i>x</i> = 32</span><em>✓ Đúng</em></li>
+            <li class="bad"><span><i>x</i> = 32 − 2 = 30</span><em>✗ Xem lại</em></li>
+            <li class="todo"><span>Vậy <i>x</i> = 30</span><em>…</em></li>
           </ol>
           <div class="feedback">
-            <b>💡 Nhận xét:</b> Bước 3 cộng đúng nhưng chia sai: 6 : 2 = 3, nên <i>x</i>₁ = 3.
+            <b>💡 Nhận xét:</b> Bước 3: muốn tìm thừa số chưa biết, ta lấy tích chia cho thừa số đã biết: <i>x</i> = 32 : 2 = 16.
           </div>
           <div class="score">
             <span>Điểm</span>
-            <div class="bar"><div class="bar-fill" style="width:70%"></div></div>
-            <b>7/10</b>
+            <div class="bar"><div class="bar-fill" style="width:60%"></div></div>
+            <b>6/10</b>
           </div>
         </div>
       </div>
@@ -372,12 +422,29 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
     <section id="go-thu" class="section">
       <div class="container">
         <h2 class="section-title">Gõ thử một bài</h2>
-        <p class="section-sub">Phần này sẽ được nối với ô viết lời giải và chức năng chấm ở các giai đoạn sau.</p>
+        <p class="section-sub">Không cần đăng nhập. Viết lời giải từng bước bằng bàn phím công thức giống hệt trang Bài hôm nay, rồi bấm Nộp thử để xem chấm và nhận xét.</p>
         <div class="try-box">
-          <p class="problem">Rút gọn: (<i>x</i> − 1)(<i>x</i> + 1) + 1</p>
-          <label for="buoc">Lời giải của bạn (mỗi dòng một bước):</label>
-          <textarea id="buoc" rows="4" placeholder="Ví dụ:&#10;= x^2 - 1 + 1&#10;= x^2"></textarea>
-          <button class="btn btn-primary" id="nop-thu">Nộp thử</button>
+          <div class="try-de">
+            <span class="try-tag">Lớp 6 · Tìm x</span>
+            <p class="problem">Tìm số tự nhiên <i>x</i>, biết: 3<i>x</i> − 5 = 16</p>
+          </div>
+          <details class="try-goi-y">
+            <summary>💡 Gợi ý cách làm</summary>
+            <p>Bước 1: tìm số bị trừ <b>3<i>x</i></b> (lấy hiệu cộng số trừ). Bước 2: tìm thừa số <b><i>x</i></b> (lấy tích chia cho thừa số đã biết). Cuối cùng kết luận <b><i>x</i> = …</b></p>
+            <p>Ví dụ cách gõ một bước: gõ <kbd>3x=16+5</kbd> rồi nhấn <kbd>Enter</kbd> để sang bước mới.</p>
+          </details>
+          <div id="khung-go-thu"></div>
+          <p class="try-meo">
+            Mỗi dòng là một bước, nhấn <kbd>Enter</kbd> để xuống bước mới.
+            Gõ nhanh: <kbd>/</kbd> phân số, <kbd>^</kbd> số mũ, <kbd>*</kbd> dấu nhân, <kbd>sqrt</kbd> căn,
+            <kbd>suyra</kbd> ⇒, <kbd>hoac</kbd> chữ "hoặc", <kbd>goc</kbd> ∠, <kbd>tamgiac</kbd> △.
+            Bấm ⌨ trong ô để mở bàn phím toán.
+          </p>
+          <div class="try-nut">
+            <button class="btn btn-primary" id="nop-thu">Nộp thử</button>
+            <button class="btn btn-ghost" id="lam-lai" type="button">Làm lại</button>
+          </div>
+          <div id="ket-qua-thu" hidden></div>
           <p class="try-msg" id="try-msg"></p>
         </div>
       </div>
@@ -450,7 +517,7 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
         <div id="ve-chung-toi" class="info-card">
           <div class="icon">👋</div>
           <h3>Về chúng tôi</h3>
-          <p>[Thầy Đặng Thắng Lợi], [giới thiệu ngắn: thạc sĩ toán Ứng Dụng, tốt nghiệp Đại học sư phạm Hà Nội, có kinh nghiệm 10 năm giảng dạy môn toán các cấp]. Học toán mỗi ngày ra đời để học sinh luyện viết lời giải đều đặn và nhận phản hồi ngay.</p>
+          <p>[Tên người sáng lập], [giới thiệu ngắn: chuyên môn, kinh nghiệm dạy toán]. Học toán mỗi ngày ra đời để học sinh luyện viết lời giải đều đặn và nhận phản hồi ngay.</p>
         </div>
       </div>
     </section>
@@ -483,12 +550,21 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
   <footer class="footer">
     <div class="container footer-grid">
       <div>
-        <a href="#top" class="logo light"><span class="logo-mark">∑</span><span>Học toán <b>mỗi ngày</b></span></a>
-        <p>[Thầy Đặng Thắng Lợi]<br>Mã số thuế: [001095034276]<br>Địa chỉ: [Hà Đông, Hà Nội]</p>
+        <a href="#top" class="logo light"><svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">
+          <defs><linearGradient id="lg-logo2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC93C"/><stop offset="1" stop-color="#FF7A1A"/></linearGradient></defs>
+          <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg-logo2)"/>
+          <g stroke="#fff" stroke-width="3" stroke-linecap="round">
+            <line x1="24" y1="7" x2="24" y2="12"/><line x1="10" y1="14" x2="13.5" y2="17.5"/><line x1="38" y1="14" x2="34.5" y2="17.5"/>
+            <line x1="6" y1="28" x2="10.5" y2="28"/><line x1="42" y1="28" x2="37.5" y2="28"/>
+          </g>
+          <circle cx="24" cy="29" r="11" fill="#fff"/>
+          <text x="24" y="34.5" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="#FF7A1A">π</text>
+        </svg><span>Học toán <b>mỗi ngày</b></span></a>
+        <p>[Tên hộ kinh doanh / công ty]<br>Mã số thuế: [...]<br>Địa chỉ: [...]</p>
       </div>
       <div>
         <h4>Liên hệ</h4>
-        <p>Điện thoại: [0986732092]<br>Email: [thaygiaoloi1995@gmail.com]</p>
+        <p>Điện thoại: [...]<br>Email: [...]</p>
       </div>
       <div>
         <h4>Chính sách</h4>
@@ -502,6 +578,8 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
     <p class="copyright">© 2026 Học toán mỗi ngày</p>
   </footer>
 
+  <script src="js/go-chu.js"></script>
+  <script src="js/trinh-soan.js"></script>
   <script>
     // Mở/đóng menu trên điện thoại
     const nut = document.querySelector('.menu-toggle');
@@ -512,12 +590,106 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
     });
     menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => menu.classList.remove('open')));
 
-    // Nút "Nộp thử" tạm thời (chưa chấm thật)
-    document.getElementById('nop-thu').addEventListener('click', () => {
-      const soBuoc = document.getElementById('buoc').value.trim().split('\n').filter(d => d.trim()).length;
-      document.getElementById('try-msg').textContent = soBuoc
-        ? `Đã nhận ${soBuoc} bước. Chức năng chấm sẽ có ở bản sau!`
-        : 'Hãy viết ít nhất một bước nhé.';
+    // ===== GÕ THỬ: chấm thử ngay trên trình duyệt (không cần đăng nhập) =====
+    // Bài: 3x - 5 = 16, nghiệm x = 7. Mỗi bước là một đẳng thức; bước đúng khi thay x = 7 hai vế bằng nhau.
+    const NGHIEM = 7;
+    let oThu = null;
+
+    // Đổi LaTeX của MathLive thành biểu thức JavaScript (chỉ số, x, + - * / ^ và ngoặc)
+    function latexSangJS(l) {
+      let s = String(l)
+        .replace(/\\text\{[^}]*\}/g, ' ')
+        .replace(/\\(left|right)/g, '')
+        .replace(/\\(cdot|times)/g, '*')
+        .replace(/\\div|:/g, '/')
+        .replace(/\\[dt]frac/g, '\\frac')
+        .replace(/\{,\}/g, '.')
+        .replace(/\\[,;! ]|~/g, ' ')
+        .replace(/−/g, '-')
+        .replace(/\[/g, '(').replace(/\]/g, ')');
+      for (let k = 0; k < 5 && /\\frac/.test(s); k++) s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '(($1)/($2))');
+      s = s.replace(/\^\{([^{}]*)\}/g, '^($1)').replace(/\^/g, '**').replace(/[{]/g, '(').replace(/[}]/g, ')');
+      s = s.replace(/\s+/g, '');
+      s = s.replace(/(\d)(x|\()/g, '$1*$2').replace(/\)(\(|x|\d)/g, ')*$1').replace(/x(\(|\d)/g, 'x*$1');
+      if (!s || /[^0-9x+\-*/().]/.test(s)) return null;
+      return s;
+    }
+    function tinh(js) {
+      try { const v = Function('x', '"use strict"; return (' + js + ');')(NGHIEM); return Number.isFinite(v) ? v : null; }
+      catch (e) { return null; }
+    }
+    // Chấm một bước: 'dung' | 'sai' | 'khong_doc' | 'chu' (chỉ có chữ)
+    function chamBuoc(latex) {
+      const goc = String(latex).replace(/\\text\{[^}]*\}/g, ' ').trim();
+      if (!goc) return 'chu';
+      const cum = goc.split(/\\Rightarrow|\\Leftrightarrow|\\implies|\\iff/).map(t => t.trim()).filter(Boolean);
+      let coDangThuc = false;
+      for (const c of cum) {
+        const hai = c.split('=').map(t => t.trim()).filter(Boolean);
+        if (hai.length < 2) continue;
+        coDangThuc = true;
+        const gt = hai.map(v => { const js = latexSangJS(v); return js === null ? null : tinh(js); });
+        if (gt.some(v => v === null)) return 'khong_doc';
+        if (gt.some(v => Math.abs(v - gt[0]) > 1e-9)) return 'sai';
+      }
+      return coDangThuc ? 'dung' : 'khong_doc';
+    }
+    function ketLuan(latex) {
+      const s = String(latex).replace(/\\text\{[^}]*\}/g, '').replace(/\s|\\[,;! ]/g, '');
+      if (!/(^|[^a-z])x=/.test(s)) return null;
+      const m = s.match(/=(-?[0-9.]+)$/);   // lấy số sau dấu = cuối cùng: x = 21 : 3 = 7
+      return m ? Number(m[1]) : null;
+    }
+    function nhanXetBuoc(latex, k) {
+      if (/3x/.test(String(latex).replace(/\s/g, '')) && /16-5|11/.test(String(latex).replace(/\s/g, '')))
+        return `Bước ${k}: 3x − 5 = 16 nên 3x là số bị trừ. Muốn tìm số bị trừ, ta lấy hiệu cộng với số trừ: 3x = 16 + 5.`;
+      if (/^x=/.test(String(latex).replace(/\s/g, '')))
+        return `Bước ${k}: muốn tìm thừa số chưa biết, ta lấy tích chia cho thừa số đã biết (chia cho 3).`;
+      return `Bước ${k} chưa đúng. Em kiểm tra lại phép tính ở bước này nhé.`;
+    }
+
+    function veKetQua(cacBuoc) {
+      const tt = cacBuoc.map(chamBuoc);
+      const kl = ketLuan(cacBuoc[cacBuoc.length - 1]);
+      const dungKL = kl === NGHIEM;
+      const sai = tt.indexOf('sai');
+      const tinhDiem = tt.filter(t => t === 'dung' || t === 'sai');
+      let diem;
+      if (dungKL && sai < 0) diem = 10;
+      else if (dungKL) diem = 7;
+      else diem = Math.max(0, Math.round(6 * tinhDiem.filter(t => t === 'dung').length / Math.max(1, tinhDiem.length)));
+      const NHAN = { dung: ['ok', '✓ Đúng'], sai: ['bad', '✗ Xem lại'], khong_doc: ['todo', '? Chưa đọc được'], chu: ['todo', 'Lời dẫn'] };
+      let nx;
+      if (dungKL && sai < 0) nx = 'Tuyệt vời! Các bước đều đúng và có kết luận. Thử lại: 3 · 7 − 5 = 16 ✓';
+      else if (sai >= 0) nx = nhanXetBuoc(cacBuoc[sai], sai + 1);
+      else if (kl === null) nx = 'Các bước đã viết đều đúng, nhưng em chưa kết luận. Hãy viết bước cuối dạng x = …';
+      else nx = 'Kết luận chưa đúng. Em thử thay giá trị vừa tìm vào đề để kiểm tra lại nhé.';
+      const khung = document.getElementById('ket-qua-thu');
+      khung.innerHTML = `
+        <ol class="steps try-steps">${cacBuoc.map((b, i) => `<li class="${NHAN[tt[i]][0]}"><span>${katex.renderToString(b, { throwOnError: false })}</span><em>${NHAN[tt[i]][1]}</em></li>`).join('')}</ol>
+        <div class="feedback"><b>💡 Nhận xét:</b> ${nx}</div>
+        <div class="score"><span>Điểm</span><div class="bar"><div class="bar-fill" style="width:${diem * 10}%"></div></div><b>${diem}/10</b></div>
+        <p class="try-ghi-chu">Đây là bản chấm thử ngay trên trình duyệt. Khi đăng nhập, mỗi bài được chấm từng bước kèm nhận xét chi tiết.</p>`;
+      khung.hidden = false;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      oThu = TrinhSoan.tao(document.getElementById('khung-go-thu'));
+      document.getElementById('nop-thu').addEventListener('click', () => {
+        const msg = document.getElementById('try-msg');
+        const buoc = oThu.layBuoc();
+        if (!buoc.length) { msg.textContent = 'Hãy viết ít nhất một bước nhé.'; return; }
+        const tr = oThu.conOTrong();
+        if (tr) { msg.textContent = `Bước ${tr} còn ô trống chưa điền.`; return; }
+        msg.textContent = '';
+        veKetQua(buoc);
+        document.getElementById('ket-qua-thu').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+      document.getElementById('lam-lai').addEventListener('click', () => {
+        oThu.xoaHet();
+        document.getElementById('ket-qua-thu').hidden = true;
+        document.getElementById('try-msg').textContent = '';
+      });
     });
   </script>
 </body>
