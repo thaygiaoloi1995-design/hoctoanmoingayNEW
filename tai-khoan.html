@@ -100,6 +100,7 @@
       </div>
       <div class="hang hai-nut" style="margin-top:10px">
         <a href="giao-vien.html" class="btn btn-ghost" id="nut-lop-gv" hidden>🏫 Lớp của tôi (giáo viên)</a>
+        <a href="tro-li.html" class="btn btn-ghost" id="nut-tro-li" hidden>🤖 Trợ lí AI</a>
         <button id="nut-dang-xuat" class="btn btn-ghost">Đăng xuất</button>
       </div>
     </div>
@@ -156,6 +157,7 @@
       document.getElementById('ho-ten').value = hoSo.ho_ten || '';
       document.getElementById('noi-dung').hidden = false;
       document.getElementById('nut-lop-gv').hidden = hoSo.vai_tro !== 'giao_vien';
+      document.getElementById('nut-tro-li').hidden = hoSo.vai_tro !== 'giao_vien';
 
       // 4. Sửa họ tên
       document.getElementById('form-ho-ten').addEventListener('submit', async (e) => {

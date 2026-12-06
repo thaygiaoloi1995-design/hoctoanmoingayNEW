@@ -59,7 +59,7 @@
     .toolbar .katex { font-size: 1em; }
 
     /* Các dòng lời giải */
-    .step { display: grid; grid-template-columns: 62px 66px 1fr 36px; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .step { display: grid; grid-template-columns: 62px 66px 1fr 40px 36px; gap: 10px; align-items: center; margin-bottom: 10px; }
     .nut-che-do { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; min-height: 48px; padding: 4px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--main-dark); font-family: inherit; line-height: 1.1; cursor: pointer; }
     .nut-che-do b { font-size: 1.05rem; font-family: Georgia, 'Times New Roman', serif; }
     .nut-che-do span { font-size: .68rem; font-weight: 700; }
@@ -67,6 +67,14 @@
     .nut-che-do.dang-chu { background: #E3FAF3; border-color: #16C79A; color: #0B7A5E; }
     .nut-che-do.dang-chu b { font-family: inherit; }
     math-field.dang-viet-chu { border-color: #16C79A !important; }
+    .nut-mic { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-size: 1.05rem; cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .nut-mic:hover { border-color: var(--main); }
+    .nut-mic.dang-nghe { background: #FF4D6D; border-color: #FF4D6D; color: #fff; animation: nhip-mic 1s ease-in-out infinite; }
+    .nut-mic.khong-ho-tro { opacity: .45; }
+    @keyframes nhip-mic { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, .45); } 50% { box-shadow: 0 0 0 8px rgba(255, 77, 109, 0); } }
+    .gn-tam { grid-column: 1 / -1; font-size: .85rem; background: #FFF3F5; color: #A3153A; border-radius: 10px; padding: 6px 12px; margin-top: -4px; }
+    .gn-tam.ok { background: #E3FAF3; color: #0B7A5E; }
+    .gn-tam.loi { background: #FFECEC; color: #B42318; }
     .goi-y-che-do { font-size: .85rem; color: var(--muted); background: var(--tint); border-radius: 10px; padding: 8px 12px; margin: 6px 0 10px; }
     .goi-y-che-do kbd { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-family: inherit; font-size: .8rem; }
     .step-label { font-weight: 600; color: var(--muted); font-size: .9rem; }
@@ -159,7 +167,7 @@
     .chon-chu-de button.dang-chon { background: var(--main); border-color: var(--main); color: #fff; font-weight: 700; }
 
     @media (max-width: 560px) {
-      .step { grid-template-columns: 66px 1fr 36px; gap: 8px; }
+      .step { grid-template-columns: 66px 1fr 40px 36px; gap: 8px; }
       .step-label { grid-column: 1 / -1; margin-bottom: -6px; }
     }
   </style>
@@ -209,7 +217,8 @@
       <div class="nhom-tab chi-tu-luan" id="nhom-tab"></div>
       <div class="toolbar chi-tu-luan" id="thanh-ky-hieu"></div>
       <p class="goi-y-che-do chi-tu-luan">✍️ Viết lời giải có cả chữ và công thức: nút <b>𝑥² Công thức</b> / <b>Aa Chữ</b> bên trái mỗi bước cho biết em đang gõ gì.
-        Chuyển nhanh: phím <kbd>$</kbd> (đổi qua lại), hoặc nhấn <kbd>Space</kbd> 2 lần để viết chữ. Gõ chữ có dấu (ă, ê, ơ, đ…) ô sẽ tự chuyển sang chữ. <b>Kết quả cuối (ví dụ x = 2) nhớ gõ ở chế độ Công thức</b> để máy chấm đọc được.</p>
+        Chuyển nhanh: phím <kbd>$</kbd> (đổi qua lại), hoặc nhấn <kbd>Space</kbd> 2 lần để viết chữ. Gõ chữ có dấu (ă, ê, ơ, đ…) ô sẽ tự chuyển sang chữ.
+        Bấm <b>🎤</b> để <b>nói</b> lời giải, ví dụ: <i>"x bình phương trừ 4 bằng 0 suy ra x bằng 2 hoặc x bằng trừ 2"</i>. <b>Kết quả cuối (ví dụ x = 2) nhớ gõ ở chế độ Công thức</b> để máy chấm đọc được.</p>
       <div id="cac-buoc" class="chi-tu-luan"></div>
 
       <details class="hinh chi-tu-luan" id="khung-hinh">
@@ -260,6 +269,7 @@
   <script src="js/ve-hinh.js"></script>
   <script src="js/cau-hoi.js"></script>
   <script src="js/go-chu.js"></script>
+  <script src="js/giong-noi.js"></script>
 
   <script>
     const TEN_DO_KHO = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
@@ -397,7 +407,9 @@
       dong.innerHTML = `
         <span class="step-label"></span>
         <math-field placeholder="\\text{Gõ công thức · phím \\$ để viết chữ}"></math-field>
-        <button class="xoa" title="Xóa bước này" aria-label="Xóa bước này">✕</button>`;
+        <button type="button" class="nut-mic" title="Nói lời giải (cả công thức)" aria-label="Nói lời giải">🎤</button>
+        <button class="xoa" title="Xóa bước này" aria-label="Xóa bước này">✕</button>
+        <div class="gn-tam" hidden></div>`;
 
       const khung = document.getElementById('cac-buoc');
       if (sauDong && sauDong.nextSibling) khung.insertBefore(dong, sauDong.nextSibling);
@@ -409,6 +421,8 @@
       const nutCheDo = GoChu.taoNut();
       o.before(nutCheDo);
       customElements.whenDefined('math-field').then(() => GoChu.gan(o, nutCheDo));
+      // Nút 🎤: nói lời giải, tự đổi thành công thức
+      GiongNoi.ganNut(o, dong.querySelector('.nut-mic'), dong.querySelector('.gn-tam'));
       // Giữ phím tắt sẵn có của MathLive (sin, cos, pi, alpha, sqrt, ...) và thêm phím tắt tiếng Việt
       customElements.whenDefined('math-field').then(() => {
         o.inlineShortcuts = { ...o.inlineShortcuts, ...PHIM_TAT };

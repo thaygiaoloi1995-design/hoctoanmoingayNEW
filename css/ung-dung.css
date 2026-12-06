@@ -83,7 +83,7 @@ table.bang td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertica
 .ts-tab button.active { background: var(--main); border-color: var(--main); color: #fff; }
 .ts-nut { display: flex; flex-wrap: wrap; gap: 5px; }
 .ts-nut button { min-width: 42px; height: 38px; padding: 0 6px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; }
-.ts-buoc { display: grid; grid-template-columns: 58px 66px 1fr 32px; gap: 8px; align-items: center; margin: 8px 0; }
+.ts-buoc { display: grid; grid-template-columns: 58px 66px 1fr 40px 32px; gap: 8px; align-items: center; margin: 8px 0; }
 .nut-che-do { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; min-height: 48px; padding: 4px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--main-dark); font-family: inherit; line-height: 1.1; cursor: pointer; }
 .nut-che-do b { font-size: 1.05rem; font-family: Georgia, 'Times New Roman', serif; }
 .nut-che-do span { font-size: .68rem; font-weight: 700; }
@@ -97,7 +97,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
 .ts-xoa { width: 32px; height: 32px; border-radius: 50%; border: none; background: #FFECEC; color: #B42318; cursor: pointer; }
 .trinh-soan math-field { display: block; width: 100%; min-height: 46px; font-size: 1.25rem; padding: 5px 10px; border: 1.5px solid #F5D9C6; border-radius: 12px; background: #fff; --caret-color: var(--main); }
 .trinh-soan math-field:focus-within { border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
-@media (max-width: 560px) { .ts-buoc { grid-template-columns: 66px 1fr 32px; } .ts-so { grid-column: 1 / -1; margin-bottom: -6px; } }
+@media (max-width: 560px) { .ts-buoc { grid-template-columns: 66px 1fr 40px 32px; } .ts-so { grid-column: 1 / -1; margin-bottom: -6px; } }
 
 /* Khung vẽ hình từng câu (js/khung-ve.js) */
 details.kv { margin-top: 12px; border: 1.5px dashed #FFC9A3; border-radius: 14px; padding: 10px 14px; }
@@ -115,3 +115,13 @@ details.kv > summary { cursor: pointer; font-weight: 700; color: var(--main-dark
 .kv-bang td { border-bottom: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
 .kv-cua-em { margin-top: 8px; text-align: center; }
 @media (max-width: 640px) { .kv-luoi { grid-template-columns: 1fr; } }
+
+/* Nút nói (js/giong-noi.js) */
+.nut-mic { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-size: 1.05rem; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.nut-mic:hover { border-color: var(--main); }
+.nut-mic.dang-nghe { background: #FF4D6D; border-color: #FF4D6D; color: #fff; animation: nhip-mic 1s ease-in-out infinite; }
+.nut-mic.khong-ho-tro { opacity: .45; }
+@keyframes nhip-mic { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, .45); } 50% { box-shadow: 0 0 0 8px rgba(255, 77, 109, 0); } }
+.gn-tam { grid-column: 1 / -1; font-size: .85rem; background: #FFF3F5; color: #A3153A; border-radius: 10px; padding: 6px 12px; margin-top: -4px; }
+.gn-tam.ok { background: #E3FAF3; color: #0B7A5E; }
+.gn-tam.loi { background: #FFECEC; color: #B42318; }

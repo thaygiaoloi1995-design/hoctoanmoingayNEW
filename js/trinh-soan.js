@@ -100,7 +100,7 @@ const TrinhSoan = (() => {
     khung.innerHTML = `
       <button type="button" class="ts-mo-bang">⌨ Ký hiệu</button>
       <div class="ts-bang" hidden><div class="ts-tab"></div><div class="ts-nut"></div></div>
-      <p class="goi-y-che-do">✍️ Phím <kbd>$</kbd> hoặc <kbd>Space</kbd> 2 lần để chuyển giữa công thức và chữ. Gõ chữ có dấu ô sẽ tự chuyển sang chữ. <b>Kết quả cuối (ví dụ x = 2) nhớ gõ ở chế độ Công thức</b> để máy chấm đọc được.</p>
+      <p class="goi-y-che-do">✍️ Phím <kbd>$</kbd> hoặc <kbd>Space</kbd> 2 lần để chuyển giữa công thức và chữ. Gõ chữ có dấu ô sẽ tự chuyển sang chữ. Bấm <b>🎤</b> để nói lời giải. <b>Kết quả cuối (ví dụ x = 2) nhớ gõ ở chế độ Công thức</b> để máy chấm đọc được.</p>
       <div class="ts-cac-buoc"></div>
       <button type="button" class="ts-them">+ Thêm bước</button>`;
     const cacBuoc = khung.querySelector('.ts-cac-buoc');
@@ -114,11 +114,13 @@ const TrinhSoan = (() => {
     function themBuoc(sauDong = null) {
       const dong = document.createElement('div');
       dong.className = 'ts-buoc';
-      dong.innerHTML = `<span class="ts-so"></span><math-field placeholder="\\text{Gõ công thức · phím \\$ để viết chữ}"></math-field><button type="button" class="ts-xoa" aria-label="Xóa bước">✕</button>`;
+      dong.innerHTML = `<span class="ts-so"></span><math-field placeholder="\\text{Gõ công thức · phím \\$ để viết chữ}"></math-field><button type="button" class="nut-mic" title="Nói lời giải (cả công thức)" aria-label="Nói lời giải">🎤</button><button type="button" class="ts-xoa" aria-label="Xóa bước">✕</button><div class="gn-tam" hidden></div>`;
       if (sauDong && sauDong.nextSibling) cacBuoc.insertBefore(dong, sauDong.nextSibling); else cacBuoc.appendChild(dong);
       const o = dong.querySelector('math-field');
       let nutCheDo = null;
       if (typeof GoChu !== 'undefined') { nutCheDo = GoChu.taoNut(); o.before(nutCheDo); }
+      if (typeof GiongNoi !== 'undefined') GiongNoi.ganNut(o, dong.querySelector('.nut-mic'), dong.querySelector('.gn-tam'));
+      else dong.querySelector('.nut-mic').remove();
       customElements.whenDefined('math-field').then(() => {
         o.inlineShortcuts = { ...o.inlineShortcuts, ...PHIM_TAT }; caiBanPhimAo();
         if (nutCheDo) GoChu.gan(o, nutCheDo);

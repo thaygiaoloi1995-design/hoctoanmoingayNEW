@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trợ lí AI · Học toán mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="css/ung-dung.css">
+  <style>
+    .che-do { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .che-do button { padding: 9px 16px; border-radius: 99px; border: 2px solid var(--line); background: #fff; font-family: inherit; font-weight: 700; font-size: .92rem; color: var(--main-dark); cursor: pointer; }
+    .che-do button:hover { border-color: var(--main); }
+    .che-do button.dang-chon { background: var(--grad); color: #fff; border-color: transparent; }
+    .mo-ta-che-do { color: var(--muted); font-size: .9rem; margin: -4px 0 12px; }
+
+    .khung-chat { display: flex; flex-direction: column; gap: 14px; min-height: 220px; max-height: 62vh; overflow-y: auto; padding: 4px 2px 10px; }
+    .trong-chat { color: var(--muted); text-align: center; padding: 30px 10px; }
+    .tin { max-width: 92%; padding: 12px 16px; border-radius: 18px; line-height: 1.65; overflow-wrap: anywhere; }
+    .tin.gv { align-self: flex-end; background: #FFEBDB; border-bottom-right-radius: 6px; white-space: pre-wrap; }
+    .tin.gv img { display: block; max-width: 240px; max-height: 240px; border-radius: 12px; margin-bottom: 6px; }
+    .tin.ai { align-self: flex-start; background: #fff; border: 1.5px solid var(--line); border-bottom-left-radius: 6px; }
+    .tin.ai h3, .tin.ai h4 { font-size: 1.02rem; margin: 12px 0 4px; color: var(--main-dark); }
+    .tin.ai h3:first-child, .tin.ai h4:first-child { margin-top: 0; }
+    .tin.ai ul, .tin.ai ol { padding-left: 22px; margin: 4px 0; }
+    .tin.ai p { margin: 6px 0; }
+    .tin.ai .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+    .tin.ai pre { background: var(--tint); border-radius: 10px; padding: 8px 10px; font-size: .82rem; overflow-x: auto; }
+    .tin.ai .hinh-ai { text-align: center; margin: 8px 0; }
+    .tin.ai .hinh-ai svg { max-width: 100%; max-height: 300px; }
+    .tin.loi { align-self: center; background: #FFECEC; color: #B42318; font-size: .9rem; }
+    .tin.cho { align-self: flex-start; background: #fff; border: 1.5px dashed var(--line); color: var(--muted); }
+    .cho-cham::after { content: '…'; animation: cham 1.2s steps(3) infinite; display: inline-block; width: 1em; overflow: hidden; vertical-align: bottom; }
+    @keyframes cham { from { width: 0; } to { width: 1em; } }
+    .tin-nut { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .tin-nut button { padding: 4px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--tint); font-family: inherit; font-size: .8rem; cursor: pointer; color: var(--ink); }
+    .tin-nut button:hover { border-color: var(--main); }
+
+    .goi-y-nhanh { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .goi-y-nhanh button { padding: 5px 12px; border-radius: 99px; border: 1.5px dashed #FFC9A3; background: #fff; font-family: inherit; font-size: .82rem; cursor: pointer; color: var(--ink); }
+    .goi-y-nhanh button:hover { border-style: solid; border-color: var(--main); }
+
+    .soan { border-top: 1.5px solid var(--line); padding-top: 12px; margin-top: 6px; }
+    .soan textarea { min-height: 84px; resize: vertical; }
+    .soan-nut { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .soan-nut .tron { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-size: 1.2rem; cursor: pointer; display: grid; place-items: center; }
+    .soan-nut .tron:hover { border-color: var(--main); }
+    .soan-nut .tron.dang-nghe { background: #FF4D6D; border-color: #FF4D6D; color: #fff; animation: nhip-mic 1s ease-in-out infinite; }
+    .soan-nut .gian { flex: 1; }
+    .xem-anh { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .xem-anh img { max-height: 90px; border-radius: 10px; border: 1.5px solid var(--line); }
+    .con-lai { font-size: .82rem; color: var(--muted); }
+
+    /* Trò chuyện bằng giọng nói */
+    .khu-giong { text-align: center; padding: 16px 0 6px; }
+    .nut-giong-lon { width: 104px; height: 104px; border-radius: 50%; border: none; background: var(--grad); color: #fff; font-size: 2.6rem; cursor: pointer; box-shadow: 0 12px 30px rgba(255, 79, 129, .35); }
+    .nut-giong-lon.dang-nghe { background: #FF4D6D; animation: nhip-mic 1s ease-in-out infinite; }
+    .nut-giong-lon.dang-doc { background: #16C79A; }
+    .trang-thai-giong { margin-top: 10px; color: var(--muted); min-height: 1.6em; }
+    .tuy-chon-doc { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--muted); margin-top: 6px; }
+    .tuy-chon-doc input { width: auto; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>🤖 Trợ lí AI cho giáo viên</h1>
+    <p class="sub">Nhờ AI giải bài tập, chế bài toán mới hoặc hỏi đáp về dạy học. Thầy/cô có thể <b>gõ</b>, <b>nói</b> hoặc <b>chụp ảnh đề</b>.</p>
+
+    <section class="card" id="khong-phai-gv" hidden>
+      <h2>Trợ lí AI chỉ dành cho tài khoản giáo viên</h2>
+      <p>Nhờ quản trị viên cấp quyền giáo viên cho tài khoản này (chạy file <code>Cap quyen giao vien.sql</code> trên Supabase), rồi tải lại trang.</p>
+    </section>
+
+    <section class="card" id="khu-tro-li" hidden>
+      <div class="che-do" id="che-do">
+        <button type="button" data-cd="giai" class="dang-chon">📝 Giải bài</button>
+        <button type="button" data-cd="che_de">✨ Chế đề mới</button>
+        <button type="button" data-cd="hoi_dap">💬 Hỏi đáp</button>
+        <button type="button" data-cd="giong_noi">🎙️ Trò chuyện bằng giọng nói</button>
+      </div>
+      <p class="mo-ta-che-do" id="mo-ta-che-do"></p>
+
+      <div class="khung-chat" id="khung-chat">
+        <div class="trong-chat" id="trong-chat">Chưa có câu hỏi nào. Chụp ảnh đề bài hoặc gõ câu hỏi bên dưới nhé.</div>
+      </div>
+
+      <!-- Chế độ gõ / ảnh -->
+      <div class="soan" id="khu-soan">
+        <div class="goi-y-nhanh" id="goi-y-nhanh"></div>
+        <textarea id="o-hoi" placeholder="Gõ câu hỏi hoặc dán đề bài… (Ctrl + Enter để gửi)"></textarea>
+        <div class="xem-anh" id="xem-anh" hidden>
+          <img id="anh-nho" alt="Ảnh đề bài">
+          <button type="button" class="btn btn-ghost btn-nho" id="bo-anh">✕ Bỏ ảnh</button>
+        </div>
+        <div class="soan-nut">
+          <label class="tron" title="Chụp hoặc chọn ảnh đề bài">📷<input type="file" id="chon-anh" accept="image/*" hidden></label>
+          <button type="button" class="tron" id="nut-noi" title="Nói thay vì gõ">🎤</button>
+          <span class="gian con-lai" id="con-lai"></span>
+          <button type="button" class="btn btn-ghost btn-nho" id="moi">🗑 Cuộc trò chuyện mới</button>
+          <button type="button" class="btn btn-primary" id="gui">Gửi</button>
+        </div>
+        <p class="thong-bao" id="tb-soan"></p>
+      </div>
+
+      <!-- Chế độ trò chuyện bằng giọng nói -->
+      <div class="khu-giong" id="khu-giong" hidden>
+        <button type="button" class="nut-giong-lon" id="nut-giong-lon" aria-label="Bấm để nói">🎙️</button>
+        <div class="trang-thai-giong" id="trang-thai-giong">Bấm micro rồi nói câu hỏi. Trợ lí sẽ trả lời và đọc to.</div>
+        <label class="tuy-chon-doc"><input type="checkbox" id="tu-doc" checked> Tự đọc to câu trả lời</label>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script src="js/tien-ich.js"></script>
+  <script src="js/ve-hinh.js"></script>
+  <script src="js/giong-noi.js"></script>
+  <script>
+    // ---------------- Trạng thái ----------------
+    let cheDo = 'giai';
+    let lichSu = [];            // [{ vai: 'gv'|'ai', noi_dung, anh? }]
+    let anhChon = null;         // { loai, du_lieu, xem }
+    let dangGui = false;
+
+    const MO_TA = {
+      giai: 'Gửi đề (gõ hoặc chụp ảnh), trợ lí giải chi tiết từng bước như đáp án chấm và lưu ý lỗi học sinh hay mắc.',
+      che_de: 'Gửi một bài mẫu hoặc mô tả yêu cầu, trợ lí chế bài mới cùng dạng kèm đáp án.',
+      hoi_dap: 'Hỏi về kiến thức, phương pháp dạy, soạn bài, ma trận đề, nhận xét học sinh…',
+      giong_noi: 'Nói chuyện trực tiếp với trợ lí: bấm micro, đặt câu hỏi, nghe câu trả lời.'
+    };
+    const GOI_Y = {
+      giai: ['Giải chi tiết bài trong ảnh', 'Giải và chia biểu điểm 1 điểm cho bài này', 'Giải bằng 2 cách khác nhau'],
+      che_de: ['Chế 3 bài tương tự bài trong ảnh, độ khó tăng dần', 'Chế 4 câu trắc nghiệm A, B, C, D về phân số lớp 6',
+        'Chế 2 câu đúng/sai 4 ý về hàm số bậc nhất lớp 8', 'Chế 3 câu trả lời ngắn về định lí Pythagore'],
+      hoi_dap: ['Gợi ý hoạt động khởi động cho bài "Phép cộng phân số"', 'Lập ma trận đề kiểm tra cuối kì I Toán 6',
+        'Học sinh hay sai gì khi giải phương trình chứa ẩn ở mẫu?']
+    };
+
+    // ---------------- Hiển thị Markdown + LaTeX an toàn ----------------
+    const an = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function veMarkdown(md) {
+      const giu = [];
+      const cat = (html) => { giu.push(html); return `\u0000${giu.length - 1}\u0000`; };
+      let s = String(md || '');
+      // khối lệnh vẽ hình -> vẽ luôn
+      s = s.replace(/```vehinh\s*\n([\s\S]*?)```/g, (_, ma) => {
+        const kq = VeHinh.ve(ma);
+        return cat(`<div class="hinh-ai">${kq.svg || ''}</div><details><summary class="hint">Lệnh vẽ hình</summary><pre>${an(ma.trim())}</pre></details>`);
+      });
+      s = s.replace(/```[a-z]*\s*\n?([\s\S]*?)```/g, (_, ma) => cat(`<pre>${an(ma.trim())}</pre>`));
+      // giữ nguyên công thức để KaTeX vẽ
+      s = s.replace(/\$\$[\s\S]+?\$\$/g, m => cat(an(m)));
+      s = s.replace(/\$[^$\n]+?\$/g, m => cat(an(m)));
+      s = an(s);
+      const dong = s.split('\n');
+      let html = '', ds = null;
+      const dongDs = () => { if (ds) { html += `</${ds}>`; ds = null; } };
+      const inline = t => t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+      for (const d of dong) {
+        let m;
+        if ((m = d.match(/^\s*#{1,6}\s+(.*)$/))) { dongDs(); html += `<h3>${inline(m[1])}</h3>`; }
+        else if ((m = d.match(/^\s*[-*•]\s+(.*)$/))) { if (ds !== 'ul') { dongDs(); html += '<ul>'; ds = 'ul'; } html += `<li>${inline(m[1])}</li>`; }
+        else if ((m = d.match(/^\s*\d+[.)]\s+(.*)$/))) { if (ds !== 'ol') { dongDs(); html += '<ol>'; ds = 'ol'; } html += `<li>${inline(m[1])}</li>`; }
+        else if (!d.trim()) { dongDs(); }
+        else { dongDs(); html += `<p>${inline(d)}</p>`; }
+      }
+      dongDs();
+      return html.replace(/\u0000(\d+)\u0000/g, (_, k) => giu[Number(k)]);
+    }
+    function veCongThucTrong(el) {
+      try {
+        renderMathInElement(el, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+      } catch (_) { /* KaTeX chưa tải xong */ }
+    }
+
+    // ---------------- Khung trò chuyện ----------------
+    const khungChat = document.getElementById('khung-chat');
+    function cuonXuong() { khungChat.scrollTop = khungChat.scrollHeight; }
+    function themTinGv(t) {
+      document.getElementById('trong-chat')?.remove();
+      const el = document.createElement('div');
+      el.className = 'tin gv';
+      el.innerHTML = (t.anh ? `<img src="${t.anh.xem}" alt="Ảnh đề bài">` : '') + an(t.noi_dung || '');
+      khungChat.appendChild(el); cuonXuong();
+    }
+    function themTinAi(noiDung) {
+      const el = document.createElement('div');
+      el.className = 'tin ai';
+      el.innerHTML = veMarkdown(noiDung) + `<div class="tin-nut">
+        <button type="button" data-chep>📋 Chép</button>
+        <button type="button" data-doc>🔊 Đọc to</button></div>`;
+      veCongThucTrong(el);
+      el.querySelector('[data-chep]').addEventListener('click', async (e) => {
+        try { await navigator.clipboard.writeText(noiDung); e.target.textContent = '✓ Đã chép'; }
+        catch (_) { e.target.textContent = 'Không chép được'; }
+      });
+      el.querySelector('[data-doc]').addEventListener('click', (e) => {
+        if (e.target.dataset.dangDoc) { GiongNoi.dungDoc(); delete e.target.dataset.dangDoc; e.target.textContent = '🔊 Đọc to'; return; }
+        if (GiongNoi.doc(GiongNoi.docDuoc(noiDung))) { e.target.dataset.dangDoc = '1'; e.target.textContent = '⏹ Dừng đọc'; }
+      });
+      khungChat.appendChild(el); cuonXuong();
+      return el;
+    }
+    function themTinPhu(lop, chu) {
+      const el = document.createElement('div');
+      el.className = 'tin ' + lop;
+      el.innerHTML = chu;
+      khungChat.appendChild(el); cuonXuong();
+      return el;
+    }
+
+    // ---------------- Gửi câu hỏi ----------------
+    async function guiCauHoi(noiDung, { cheDoGui = cheDo, docTo = false } = {}) {
+      if (dangGui) return null;
+      noiDung = (noiDung || '').trim();
+      if (!noiDung && !anhChon) { thongBao('tb-soan', 'Thầy/cô gõ câu hỏi hoặc chọn ảnh đề bài trước nhé.', 'loi'); return null; }
+      if (!noiDung && anhChon) noiDung = cheDoGui === 'che_de' ? 'Chế 3 bài toán tương tự bài trong ảnh, kèm đáp án.' : 'Giải chi tiết bài toán trong ảnh.';
+      thongBao('tb-soan', '');
+      const tin = { vai: 'gv', noi_dung: noiDung };
+      if (anhChon) tin.anh = { loai: anhChon.loai, du_lieu: anhChon.du_lieu, xem: anhChon.xem };
+      lichSu.push(tin);
+      themTinGv(tin);
+      boAnh();
+      document.getElementById('o-hoi').value = '';
+
+      dangGui = true;
+      document.getElementById('gui').disabled = true;
+      const cho = themTinPhu('cho', '<span class="cho-cham">Trợ lí đang suy nghĩ</span>');
+      try {
+        const guiDi = lichSu.slice(-12).map(t => ({ vai: t.vai, noi_dung: t.noi_dung, ...(t.anh && t.anh.du_lieu ? { anh: { loai: t.anh.loai, du_lieu: t.anh.du_lieu } } : {}) }));
+        const { data, error } = await db.functions.invoke('tro-li', { body: { che_do: cheDoGui, tin_nhan: guiDi } });
+        if (error) {
+          let chiTiet = error.message;
+          try { const j = await error.context.json(); if (j && j.loi) chiTiet = j.loi; } catch (_) {}
+          throw new Error(chiTiet);
+        }
+        cho.remove();
+        lichSu.push({ vai: 'ai', noi_dung: data.tra_loi });
+        // Ảnh đã được trợ lí đọc rồi: không gửi lại ở các câu sau (chỉ giữ để xem)
+        lichSu.forEach(t => { if (t.anh) t.anh = { ...t.anh, du_lieu: null }; });
+        themTinAi(data.tra_loi);
+        if (typeof data.con_lai === 'number') document.getElementById('con-lai').textContent = `Hôm nay còn ${data.con_lai} lượt hỏi`;
+        if (docTo) GiongNoi.doc(GiongNoi.docDuoc(data.tra_loi));
+        return data.tra_loi;
+      } catch (e) {
+        cho.remove();
+        lichSu.pop();
+        themTinPhu('loi', '⚠️ ' + an(e.message || 'Không gửi được câu hỏi.'));
+        // trả câu hỏi và ảnh về khung gõ để thầy/cô gửi lại
+        if (cheDoGui !== 'giong_noi') {
+          document.getElementById('o-hoi').value = noiDung;
+          if (tin.anh) { anhChon = tin.anh; document.getElementById('anh-nho').src = tin.anh.xem; document.getElementById('xem-anh').hidden = false; }
+        }
+        return null;
+      } finally {
+        dangGui = false;
+        document.getElementById('gui').disabled = false;
+      }
+    }
+
+    // ---------------- Ảnh: thu nhỏ trước khi gửi ----------------
+    function docAnh(tep) {
+      return new Promise((xong, loi) => {
+        if (!tep.type.startsWith('image/')) return loi(new Error('Tệp này không phải ảnh.'));
+        const url = URL.createObjectURL(tep);
+        const img = new Image();
+        img.onload = () => {
+          const MAX = 1600;
+          const tile = Math.min(1, MAX / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * tile); c.height = Math.round(img.height * tile);
+          const g = c.getContext('2d');
+          g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          const xem = c.toDataURL('image/jpeg', 0.85);
+          xong({ loai: 'image/jpeg', du_lieu: xem.split(',')[1], xem });
+        };
+        img.onerror = () => loi(new Error('Không đọc được ảnh này.'));
+        img.src = url;
+      });
+    }
+    function boAnh() {
+      anhChon = null;
+      document.getElementById('xem-anh').hidden = true;
+      document.getElementById('chon-anh').value = '';
+    }
+
+    // ---------------- Chế độ ----------------
+    function chonCheDo(cd) {
+      cheDo = cd;
+      document.querySelectorAll('#che-do button').forEach(b => b.classList.toggle('dang-chon', b.dataset.cd === cd));
+      document.getElementById('mo-ta-che-do').textContent = MO_TA[cd];
+      const laGiong = cd === 'giong_noi';
+      document.getElementById('khu-soan').hidden = laGiong;
+      document.getElementById('khu-giong').hidden = !laGiong;
+      document.getElementById('goi-y-nhanh').innerHTML = (GOI_Y[cd] || []).map(g => `<button type="button">${an(g)}</button>`).join('');
+      document.querySelectorAll('#goi-y-nhanh button').forEach(b => b.addEventListener('click', () => {
+        const o = document.getElementById('o-hoi'); o.value = b.textContent; o.focus();
+      }));
+    }
+
+    // ---------------- Trò chuyện bằng giọng nói ----------------
+    function batGiongNoi() {
+      const nut = document.getElementById('nut-giong-lon');
+      const tt = document.getElementById('trang-thai-giong');
+      if (!GiongNoi.hoTro()) { tt.textContent = 'Trình duyệt này chưa nhận được giọng nói. Thầy/cô mở trang bằng Chrome hoặc Edge nhé.'; return; }
+      if (nut.classList.contains('dang-doc')) { GiongNoi.dungDoc(); nut.classList.remove('dang-doc'); tt.textContent = 'Đã dừng đọc. Bấm micro để hỏi tiếp.'; return; }
+      if (dangGui) return;
+      GiongNoi.dungDoc();
+      nut.classList.add('dang-nghe');
+      tt.textContent = '🎙️ Đang nghe…';
+      GiongNoi.nghe({
+        khiTam: s => (tt.textContent = '🎙️ ' + s),
+        khiXong: async (s) => {
+          tt.textContent = '⏳ Trợ lí đang trả lời…';
+          const docTo = document.getElementById('tu-doc').checked;
+          const tl = await guiCauHoi(s, { cheDoGui: 'giong_noi', docTo });
+          if (tl && docTo) {
+            nut.classList.add('dang-doc');
+            tt.textContent = '🔊 Đang đọc câu trả lời… bấm nút để dừng.';
+            const kiemTra = setInterval(() => {
+              if (!window.speechSynthesis || !speechSynthesis.speaking) {
+                clearInterval(kiemTra); nut.classList.remove('dang-doc');
+                tt.textContent = 'Bấm micro để hỏi tiếp.';
+              }
+            }, 500);
+          } else tt.textContent = tl ? 'Bấm micro để hỏi tiếp.' : 'Chưa nhận được câu trả lời. Thầy/cô thử lại nhé.';
+        },
+        khiLoi: s => (tt.textContent = s),
+        khiDung: () => nut.classList.remove('dang-nghe')
+      });
+    }
+
+    // ---------------- Khởi động ----------------
+    window.addEventListener('DOMContentLoaded', async () => {
+      const phien = await canDangNhap();
+      if (!phien) return;
+      const hoSo = await layHoSo(phien);
+      const laGv = hoSo.vai_tro === 'giao_vien';
+      await veThanhMenu(laGv);
+      if (!laGv) { document.getElementById('khong-phai-gv').hidden = false; return; }
+      document.getElementById('khu-tro-li').hidden = false;
+
+      document.querySelectorAll('#che-do button').forEach(b => b.addEventListener('click', () => chonCheDo(b.dataset.cd)));
+      chonCheDo('giai');
+
+      document.getElementById('gui').addEventListener('click', () => guiCauHoi(document.getElementById('o-hoi').value));
+      document.getElementById('o-hoi').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); guiCauHoi(e.target.value); }
+      });
+      document.getElementById('chon-anh').addEventListener('change', async (e) => {
+        const tep = e.target.files[0];
+        if (!tep) return;
+        try {
+          anhChon = await docAnh(tep);
+          document.getElementById('anh-nho').src = anhChon.xem;
+          document.getElementById('xem-anh').hidden = false;
+          thongBao('tb-soan', '');
+        } catch (err) { thongBao('tb-soan', err.message, 'loi'); }
+      });
+      document.getElementById('bo-anh').addEventListener('click', boAnh);
+      document.getElementById('moi').addEventListener('click', () => {
+        lichSu = []; boAnh(); GiongNoi.dungDoc();
+        khungChat.innerHTML = '<div class="trong-chat" id="trong-chat">Cuộc trò chuyện mới. Chụp ảnh đề bài hoặc gõ câu hỏi bên dưới nhé.</div>';
+      });
+
+      // 🎤 ở khung gõ: nói để điền câu hỏi
+      const nutNoi = document.getElementById('nut-noi');
+      nutNoi.addEventListener('click', () => {
+        if (!GiongNoi.hoTro()) return thongBao('tb-soan', 'Trình duyệt này chưa nhận được giọng nói. Thầy/cô dùng Chrome hoặc Edge nhé.', 'loi');
+        const o = document.getElementById('o-hoi');
+        const truoc = o.value ? o.value.trimEnd() + ' ' : '';
+        nutNoi.classList.add('dang-nghe');
+        GiongNoi.nghe({
+          khiTam: s => (o.value = truoc + s),
+          khiXong: s => { o.value = truoc + s; o.focus(); },
+          khiLoi: s => thongBao('tb-soan', s, 'loi'),
+          khiDung: () => nutNoi.classList.remove('dang-nghe')
+        });
+      });
+      document.getElementById('nut-giong-lon').addEventListener('click', batGiongNoi);
+    });
+  </script>
+</body>
+</html>
