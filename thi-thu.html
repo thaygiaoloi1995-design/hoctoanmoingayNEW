@@ -288,11 +288,13 @@
       const khung = document.getElementById('cac-cau');
       khung.innerHTML = '';
       const oGiai = {};
+      // Đề có tổng hệ số = 10 thì hệ số chính là số điểm của câu
+      const theoDiem = Math.abs(cau.reduce((t, c) => t + Number(c.he_so), 0) - 10) < 0.001;
       cau.forEach((c, i) => {
         const p = deBai.find(x => x.id === c.problem_id) || { de_bai: '(không tải được đề)' };
         const the = document.createElement('div');
         the.className = 'card';
-        the.innerHTML = `<div class="cau-so">Câu ${i + 1}${CauHoi.laKhachQuan(p) ? ` <span class="tag xam">${CauHoi.TEN_DANG[p.loai]}</span>` : ''}${Number(c.he_so) !== 1 ? ` <span class="tag vang">hệ số ${diemDep(c.he_so)}</span>` : ''}</div>
+        the.innerHTML = `<div class="cau-so">Câu ${i + 1}${CauHoi.laKhachQuan(p) ? ` <span class="tag xam">${CauHoi.TEN_DANG[p.loai]}</span>` : ''}${theoDiem ? ` <span class="tag vang">${diemDep(c.he_so)} điểm</span>` : Number(c.he_so) !== 1 ? ` <span class="tag vang">hệ số ${diemDep(c.he_so)}</span>` : ''}</div>
           <p class="problem">${anToan(p.de_bai)}</p>
           ${p.hinh_ve ? `<div style="text-align:center">${VeHinh.ve(p.hinh_ve).svg}</div>` : ''}<div class="o-giai"></div>`;
         khung.appendChild(the);

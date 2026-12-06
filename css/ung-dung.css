@@ -71,7 +71,7 @@ table.bang td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertica
 
 .trong { color: var(--muted); text-align: center; padding: 18px; }
 .hint { color: var(--muted); font-size: .88rem; }
-.problem { font-size: 1.15rem; font-weight: 500; }
+.problem { font-size: 1.15rem; font-weight: 500; white-space: pre-line; }
 
 /* Ô viết lời giải dùng chung (js/trinh-soan.js) */
 .trinh-soan { margin-top: 12px; }

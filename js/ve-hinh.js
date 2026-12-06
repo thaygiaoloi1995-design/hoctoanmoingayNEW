@@ -234,6 +234,15 @@ const VeHinh = (() => {
   ];
 
   function ve(vanBan) {
+    // Ảnh có sẵn (ví dụ hình vẽ, biểu đồ chép từ file Word): "anh hinh-de/ten-anh.png"
+    const anh = /^\s*anh\s+(\S+)\s*$/i.exec(vanBan || '');
+    if (anh) {
+      const duongDan = anh[1];
+      const hopLe = /^https:\/\/[^\s"'<>]+$/i.test(duongDan) ||
+        (/^[a-z0-9_\-\/.]+\.(png|jpe?g|webp|gif|svg)$/i.test(duongDan) && !duongDan.includes('..'));
+      if (!hopLe) return { svg: '', loi: ['Đường dẫn ảnh không hợp lệ: ' + duongDan] };
+      return { svg: `<img src="${duongDan}" alt="Hình vẽ" loading="lazy" style="max-width:100%;max-height:320px;height:auto">`, loi: [] };
+    }
     const diem = {};          // tên -> {x, y}
     const thuTuDiem = [];
     const net = [];           // các nét vẽ theo thứ tự
