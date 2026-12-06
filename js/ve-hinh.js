@@ -230,7 +230,7 @@ const VeHinh = (() => {
     'diem', 'doan', 'netdut', 'vecto', 'duongthang', 'tia', 'tamgiac', 'tugiac', 'dagiac',
     'hinhvuong', 'hinhchunhat', 'hinhbinhhanh', 'hinhthoi', 'hinhthang',
     'trungdiem', 'duongcao', 'trungtuyen', 'phangiac', 'giao', 'duongtron',
-    'goc', 'gocvuong', 'bang', 'sodo', 'mau', 'truc', 'dothi'
+    'goc', 'gocvuong', 'bang', 'sodo', 'mau', 'truc', 'dothi', 'an'
   ];
 
   function ve(vanBan) {
@@ -251,6 +251,7 @@ const VeHinh = (() => {
     let nhomBang = 0, nhomGoc = 0;
     let coTruc = false, coLuoi = false;
     const doThi = [];
+    const anTen = new Set();   // điểm không hiện tên (lệnh "an")
 
     const datDiem = (ten, p) => {
       if (!(ten in diem)) thuTuDiem.push(ten);
@@ -617,6 +618,11 @@ const VeHinh = (() => {
             });
             break;
           }
+          case 'an': {
+            // an EFG: ẩn tên và chấm của các điểm phụ (vẫn dùng để vẽ được)
+            tu.forEach(t => tachTen(t).forEach(ten => anTen.add(ten)));
+            break;
+          }
           case 'mau': {
             const ten = thuong[0];
             if (!MAU[ten]) throw new Error('màu có: ' + Object.keys(MAU).join(', '));
@@ -648,11 +654,11 @@ const VeHinh = (() => {
       }
     });
 
-    return veSVG({ diem, thuTuDiem, net, doThi, coTruc, coLuoi, loi });
+    return veSVG({ diem, thuTuDiem, net, doThi, coTruc, coLuoi, loi, anTen });
   }
 
   // ---------------- Vẽ ra SVG ----------------
-  function veSVG({ diem, thuTuDiem, net, doThi, coTruc, coLuoi, loi }) {
+  function veSVG({ diem, thuTuDiem, net, doThi, coTruc, coLuoi, loi, anTen = new Set() }) {
     const dsDiem = thuTuDiem.map(t => diem[t]);
     if (!dsDiem.length && !doThi.length && !net.length && !coTruc) {
       return { svg: '', loi };
@@ -812,6 +818,7 @@ const VeHinh = (() => {
 
     // 7. Điểm và tên điểm (đẩy chữ ra xa trọng tâm hình)
     thuTuDiem.forEach(ten => {
+      if (anTen.has(ten)) return;
       const p = P(diem[ten]);
       let h = tru(p, P(tamHinh));
       h = dai(h) < 1 ? { x: -0.7, y: -0.7 } : donVi(h);
@@ -859,6 +866,7 @@ const VeHinh = (() => {
     ['goc ABC / goc ABC 2', 'Đánh dấu góc tại B (1, 2 hoặc 3 cung)'],
     ['gocvuong ABC', 'Ký hiệu góc vuông tại B'],
     ['bang AB AC', 'Gạch đánh dấu các đoạn bằng nhau'],
+    ['an EFG', 'Ẩn tên và chấm của các điểm phụ'],
     ['mau do', 'Đổi màu cho các lệnh sau: den, do, xanh, cam, tim, luc, hong'],
     ['truc / truc luoi', 'Trục tọa độ Oxy (có lưới)'],
     ['dothi y = x^2 - 2x', 'Đồ thị hàm số (thêm "tu -1 den 3" để giới hạn x)']

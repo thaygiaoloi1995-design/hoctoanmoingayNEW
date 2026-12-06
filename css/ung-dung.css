@@ -83,9 +83,35 @@ table.bang td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertica
 .ts-tab button.active { background: var(--main); border-color: var(--main); color: #fff; }
 .ts-nut { display: flex; flex-wrap: wrap; gap: 5px; }
 .ts-nut button { min-width: 42px; height: 38px; padding: 0 6px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; }
-.ts-buoc { display: grid; grid-template-columns: 64px 1fr 32px; gap: 8px; align-items: center; margin: 8px 0; }
+.ts-buoc { display: grid; grid-template-columns: 58px 66px 1fr 32px; gap: 8px; align-items: center; margin: 8px 0; }
+.nut-che-do { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; min-height: 48px; padding: 4px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--main-dark); font-family: inherit; line-height: 1.1; cursor: pointer; }
+.nut-che-do b { font-size: 1.05rem; font-family: Georgia, 'Times New Roman', serif; }
+.nut-che-do span { font-size: .68rem; font-weight: 700; }
+.nut-che-do:hover { border-color: var(--main); }
+.nut-che-do.dang-chu { background: #E3FAF3; border-color: #16C79A; color: #0B7A5E; }
+.nut-che-do.dang-chu b { font-family: inherit; }
+math-field.dang-viet-chu { border-color: #16C79A !important; }
+.goi-y-che-do { font-size: .85rem; color: var(--muted); background: var(--tint); border-radius: 10px; padding: 8px 12px; margin: 6px 0 10px; }
+.goi-y-che-do kbd { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-family: inherit; font-size: .8rem; }
 .ts-so { font-weight: 600; color: var(--muted); font-size: .85rem; }
 .ts-xoa { width: 32px; height: 32px; border-radius: 50%; border: none; background: #FFECEC; color: #B42318; cursor: pointer; }
 .trinh-soan math-field { display: block; width: 100%; min-height: 46px; font-size: 1.25rem; padding: 5px 10px; border: 1.5px solid #F5D9C6; border-radius: 12px; background: #fff; --caret-color: var(--main); }
 .trinh-soan math-field:focus-within { border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
-@media (max-width: 560px) { .ts-buoc { grid-template-columns: 1fr 32px; } .ts-so { grid-column: 1 / -1; margin-bottom: -6px; } }
+@media (max-width: 560px) { .ts-buoc { grid-template-columns: 66px 1fr 32px; } .ts-so { grid-column: 1 / -1; margin-bottom: -6px; } }
+
+/* Khung vẽ hình từng câu (js/khung-ve.js) */
+details.kv { margin-top: 12px; border: 1.5px dashed #FFC9A3; border-radius: 14px; padding: 10px 14px; }
+details.kv > summary { cursor: pointer; font-weight: 700; color: var(--main-dark); }
+.kv-nhan { font-size: .75rem; font-weight: 600; background: #E3FAF3; color: #0B7A5E; border-radius: 99px; padding: 2px 8px; margin-left: 6px; }
+.kv-goi-y { font-size: .85rem; color: var(--muted); margin: 8px 0 0; }
+.kv-luoi { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.kv-lenh { width: 100%; min-height: 200px; padding: 10px; border-radius: 12px; border: 1.5px solid #F5D9C6; font: 13px/1.5 ui-monospace, Consolas, monospace; color: var(--ink); resize: vertical; }
+.kv-lenh:focus { outline: none; border-color: var(--main); }
+.kv-loi { color: #B42318; font-size: .82rem; white-space: pre-line; margin-top: 4px; }
+.kv-nut { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.kv-nut button { padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--tint); font-family: inherit; font-size: .8rem; cursor: pointer; color: var(--ink); }
+.kv-xem { min-height: 200px; border-radius: 12px; background: #fff; border: 1.5px solid var(--line); display: grid; place-items: center; padding: 6px; color: var(--muted); font-size: .85rem; }
+.kv-bang { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .82rem; }
+.kv-bang td { border-bottom: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+.kv-cua-em { margin-top: 8px; text-align: center; }
+@media (max-width: 640px) { .kv-luoi { grid-template-columns: 1fr; } }

@@ -99,6 +99,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/ket-noi.js"></script>
   <script src="js/tien-ich.js"></script>
+  <script src="js/khung-ve.js"></script>
+  <script src="js/go-chu.js"></script>
   <script src="js/trinh-soan.js"></script>
   <script src="js/ve-hinh.js"></script>
   <script src="js/cau-hoi.js"></script>
@@ -296,7 +298,7 @@
         the.className = 'card';
         the.innerHTML = `<div class="cau-so">Câu ${i + 1}${CauHoi.laKhachQuan(p) ? ` <span class="tag xam">${CauHoi.TEN_DANG[p.loai]}</span>` : ''}${theoDiem ? ` <span class="tag vang">${diemDep(c.he_so)} điểm</span>` : Number(c.he_so) !== 1 ? ` <span class="tag vang">hệ số ${diemDep(c.he_so)}</span>` : ''}</div>
           <p class="problem">${anToan(p.de_bai)}</p>
-          ${p.hinh_ve ? `<div style="text-align:center">${VeHinh.ve(p.hinh_ve).svg}</div>` : ''}<div class="o-giai"></div>`;
+          ${p.hinh_ve ? `<div style="text-align:center">${VeHinh.ve(p.hinh_ve).svg}</div>` : ''}<div class="o-giai"></div><div class="o-ve"></div>`;
         khung.appendChild(the);
         veCongThuc(the.querySelector('.problem'));
         if (CauHoi.laKhachQuan(p)) {
@@ -305,6 +307,8 @@
           oGiai[c.problem_id] = { layBuoc: () => (o.layTraLoi() ? [o.layTraLoi()] : []), conOTrong: () => 0, khoa: o.khoa };
         } else {
           oGiai[c.problem_id] = TrinhSoan.tao(the.querySelector('.o-giai'));
+          // Bài hình: thêm khung vẽ hình, điền sẵn lệnh vẽ khớp với hình của đề
+          if (p.lenh_ve_mau) oGiai[c.problem_id].ve = KhungVe.tao(the.querySelector('.o-ve'), p.lenh_ve_mau);
         }
       });
 
@@ -334,11 +338,13 @@
       if (!hetGio) {
         const thieu = cau.findIndex(c => oGiai[c.problem_id].conOTrong());
         if (thieu >= 0) return thongBao('tb-thi', `Câu ${thieu + 1} còn ô □ chưa điền. Điền xong hoặc xóa ô đó rồi nộp.`, 'loi');
+        const loiHinh = cau.findIndex(c => oGiai[c.problem_id].ve?.coLoi());
+        if (loiHinh >= 0) return thongBao('tb-thi', `Hình vẽ ở câu ${loiHinh + 1} còn dòng lệnh lỗi (báo đỏ). Sửa lại hoặc bấm "Về hình gốc của đề" rồi nộp.`, 'loi');
       }
       dangThi.daNop = true;
       clearInterval(dangThi.hen);
       window.onbeforeunload = null;
-      Object.values(oGiai).forEach(o => o.khoa(true));
+      Object.values(oGiai).forEach(o => { o.khoa(true); o.ve?.khoa(true); });
       const nut = document.getElementById('nut-nop');
       nut.disabled = true;
       thongBao('tb-thi', hetGio ? '⏰ Hết giờ! Đang nộp bài…' : 'Đang nộp bài…', 'tin');
@@ -348,8 +354,10 @@
       for (const c of cau) {
         const buoc = oGiai[c.problem_id].layBuoc().filter(b => !b.includes('\\placeholder'));
         if (!buoc.length) continue;
-        const { data, error } = await db.from('submissions')
-          .insert({ problem_id: c.problem_id, cac_buoc: buoc, luot_thi_id: luot.id }).select('id').single();
+        const baiNop = { problem_id: c.problem_id, cac_buoc: buoc, luot_thi_id: luot.id };
+        const kv = oGiai[c.problem_id].ve;
+        if (kv && !kv.coLoi() && kv.layLenh()) baiNop.hinh_ve = kv.layLenh();   // chỉ gửi khi em vẽ thêm
+        const { data, error } = await db.from('submissions').insert(baiNop).select('id').single();
         if (error) {
           const quaGio = /row-level security/i.test(error.message);
           thongBao('tb-thi', quaGio ? 'Không nộp được vì đã quá giờ làm bài.' : dichLoi(error), 'loi');
@@ -378,7 +386,7 @@
 
       const cau = caucuaDe(de.id);
       const [{ data: bai }, { data: deBai }] = await Promise.all([
-        db.from('submissions').select('id, luot_thi_id, problem_id, cac_buoc, diem, nhan_xet').eq('luot_thi_id', luot.id),
+        db.from('submissions').select('id, luot_thi_id, problem_id, cac_buoc, hinh_ve, diem, nhan_xet').eq('luot_thi_id', luot.id),
         db.from('problems').select('*').in('id', cau.map(c => c.problem_id))
       ]);
       const tong = tinhTong(luot, de, bai || []);
@@ -403,6 +411,7 @@
               const t = nx?.cac_buoc?.[k] || {};
               return `<li class="${t.trang_thai || ''}"><span class="dau">${DAU[t.trang_thai] || ''}</span>${latexHTML(buoc)}${t.nhan_xet ? `<span class="nx">${anToan(t.nhan_xet)}</span>` : ''}</li>`;
             }).join('')}</ol>
+            ${b.hinh_ve ? `<div class="kv-cua-em"><small class="hint">Hình em vẽ:</small>${VeHinh.ve(b.hinh_ve).svg}</div>` : ''}
             ${nx ? `<div class="nx-chung">${nx.nhan_xet_chung ? '💬 ' + anToan(nx.nhan_xet_chung) : ''}${nx.goi_y ? '<br>💡 ' + anToan(nx.goi_y) : ''}</div>`
                  : `<button class="btn btn-ghost btn-nho" data-cham="${b.id}">Chấm ngay</button>`}`;
         }
