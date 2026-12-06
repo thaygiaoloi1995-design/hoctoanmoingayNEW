@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thi thử · Học toán mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathlive"></script>
+  <link rel="stylesheet" href="css/ung-dung.css">
+  <style>
+    .de-the { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; border: 2px solid transparent; }
+    .de-the.chon { border-color: var(--main); }
+    .de-the .thong-tin { flex: 1; min-width: 220px; }
+    .de-the .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .xac-nhan { background: var(--tint); border-radius: 12px; padding: 10px 14px; font-size: .9rem; margin-top: 10px; width: 100%; }
+
+    /* Phòng thi */
+    .thanh-gio { position: sticky; top: 64px; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      background: #fff; border-radius: 16px; padding: 12px 18px; box-shadow: var(--shadow); margin: 20px 0; flex-wrap: wrap; }
+    .dong-ho { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--main-dark); }
+    .dong-ho.sap-het { color: #B42318; animation: nhay 1s infinite; }
+    @keyframes nhay { 50% { opacity: .5; } }
+    .cau-so { font-weight: 800; color: var(--main-dark); margin-bottom: 6px; }
+
+    /* Kết quả */
+    .tong-diem { text-align: center; padding: 10px 0 4px; }
+    .tong-diem b { font-size: 3rem; color: var(--main-dark); }
+    .buoc-kq { list-style: none; padding: 0; margin-top: 8px; }
+    .buoc-kq li { margin: 5px 0; padding: 2px 6px; border-radius: 8px; }
+    .buoc-kq li.sai { background: #FFF3F3; }
+    .buoc-kq .dau { display: inline-block; width: 20px; font-weight: 800; }
+    .buoc-kq .dung .dau { color: #0B7A5E; } .buoc-kq .sai .dau { color: #B42318; } .buoc-kq .thieu .dau { color: #B7791F; }
+    .buoc-kq .nx { display: block; margin-left: 20px; font-size: .85rem; color: var(--muted); }
+    .nx-chung { margin-top: 10px; background: var(--tint); border-radius: 10px; padding: 10px 12px; font-size: .92rem; }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+
+    <!-- DANH SÁCH ĐỀ THI -->
+    <section id="khu-chon-de">
+      <h1>⏱️ Thi thử</h1>
+      <p class="sub">Chọn một đề, làm trong thời gian quy định. Hết giờ bài sẽ tự nộp.</p>
+      <p class="msg" id="tb-chung" hidden></p>
+      <div id="ds-de"><p class="trong">Đang tải đề thi…</p></div>
+
+      <div class="card">
+        <h2>📜 Các lần thi của em</h2>
+        <div class="cuon-ngang" id="lich-su"><p class="trong">Chưa có lần thi nào.</p></div>
+      </div>
+    </section>
+
+    <!-- PHÒNG THI -->
+    <section id="khu-thi" hidden>
+      <div class="thanh-gio">
+        <div><b id="ten-de-thi"></b><div class="hint" id="so-cau"></div></div>
+        <div class="dong-ho" id="dong-ho">--:--</div>
+        <button class="btn btn-primary" id="nut-nop">Nộp bài</button>
+      </div>
+      <p class="msg tin">Mỗi dòng là một bước. Nhấn Enter để xuống bước mới. Bấm "⌨ Ký hiệu" để chèn phân số, căn, ký hiệu hình học…</p>
+      <div id="cac-cau"></div>
+      <p class="msg" id="tb-thi" hidden></p>
+    </section>
+
+    <!-- KẾT QUẢ -->
+    <section id="khu-ket-qua" hidden>
+      <h1 id="kq-tieu-de">Kết quả</h1>
+      <p class="sub" id="kq-mo-ta"></p>
+      <div class="card tong-diem">
+        <small class="hint">Tổng điểm (thang 10)</small><br>
+        <b id="kq-tong">—</b>
+        <p class="hint" id="kq-ghi-chu"></p>
+      </div>
+      <div id="kq-cac-cau"></div>
+      <button class="btn btn-ghost" id="nut-ve-ds">← Về danh sách đề</button>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script src="js/tien-ich.js"></script>
+  <script src="js/trinh-soan.js"></script>
+  <script>
+    let phien = null;
+    let dsDe = [], dsCau = [];                 // tất cả đề thi và các câu
+    let dangThi = null;                        // { luot, de, cauCuaDe, oGiai: {problem_id: trinh soạn}, hen }
+    const DAU = { dung: '✓', sai: '✗', thieu: '!', chua_cham: '•' };
+
+    const caucuaDe = (deId) => dsCau.filter(c => c.de_thi_id === deId).sort((a, b) => a.thu_tu - b.thu_tu);
+    const hetHan = (luot, de) => Date.parse(luot.bat_dau) + de.thoi_gian_phut * 60000;
+
+    // ---------- 1. Danh sách đề và lịch sử ----------
+    async function taiDanhSach() {
+      const [{ data: de, error: e1 }, { data: cau, error: e2 }] = await Promise.all([
+        db.from('de_thi').select('id, ten, mo_ta, khoi_lop, thoi_gian_phut').order('id'),
+        db.from('de_thi_cau').select('de_thi_id, problem_id, thu_tu, he_so')
+      ]);
+      if (e1 || e2) return thongBao('tb-chung', dichLoi(e1 || e2), 'loi');
+      dsDe = de || []; dsCau = cau || [];
+
+      const chon = Number(new URLSearchParams(location.search).get('de_thi'));
+      const khung = document.getElementById('ds-de');
+      if (!dsDe.length) { khung.innerHTML = '<div class="card trong">Chưa có đề thi nào.</div>'; return; }
+      khung.innerHTML = dsDe.map(d => `
+        <div class="card de-the ${d.id === chon ? 'chon' : ''}" id="de-${d.id}">
+          <div class="thong-tin">
+            <h2 style="margin:0">${anToan(d.ten)}</h2>
+            ${d.mo_ta ? `<p class="hint">${anToan(d.mo_ta)}</p>` : ''}
+            <div class="tags">
+              ${d.khoi_lop ? `<span class="tag">Lớp ${d.khoi_lop}</span>` : ''}
+              <span class="tag vang">⏱ ${d.thoi_gian_phut} phút</span>
+              <span class="tag xam">${caucuaDe(d.id).length} câu</span>
+            </div>
+          </div>
+          <button class="btn btn-primary nut-bat-dau" data-id="${d.id}">Bắt đầu thi</button>
+          <div class="xac-nhan" hidden>
+            Khi bấm <b>Vào thi</b>, đồng hồ ${d.thoi_gian_phut} phút bắt đầu chạy và không dừng lại được.
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary btn-nho nut-vao-thi" data-id="${d.id}">Vào thi</button>
+              <button class="btn btn-ghost btn-nho nut-huy">Để sau</button>
+            </div>
+          </div>
+        </div>`).join('');
+      khung.querySelectorAll('.nut-bat-dau').forEach(n => n.addEventListener('click', () => {
+        n.hidden = true; n.parentElement.querySelector('.xac-nhan').hidden = false;
+      }));
+      khung.querySelectorAll('.nut-huy').forEach(n => n.addEventListener('click', () => {
+        const the = n.closest('.de-the');
+        the.querySelector('.xac-nhan').hidden = true; the.querySelector('.nut-bat-dau').hidden = false;
+      }));
+      khung.querySelectorAll('.nut-vao-thi').forEach(n => n.addEventListener('click', () => batDauThi(Number(n.dataset.id))));
+      if (chon) document.getElementById('de-' + chon)?.scrollIntoView({ behavior: 'smooth' });
+      await taiLichSu();
+    }
+
+    async function taiLichSu() {
+      const { data: luot } = await db.from('luot_thi').select('id, de_thi_id, bat_dau, nop_luc')
+        .eq('user_id', phien.user.id).order('bat_dau', { ascending: false });
+      const khung = document.getElementById('lich-su');
+      if (!luot || !luot.length) { khung.innerHTML = '<p class="trong">Chưa có lần thi nào.</p>'; return; }
+      const { data: bai } = await db.from('submissions').select('luot_thi_id, problem_id, diem, nhan_xet')
+        .in('luot_thi_id', luot.map(l => l.id));
+      khung.innerHTML = `<table class="bang"><tr><th>Đề</th><th>Ngày thi</th><th>Trạng thái</th><th>Điểm</th><th></th></tr>
+        ${luot.map(l => {
+          const de = dsDe.find(d => d.id === l.de_thi_id) || { ten: '(đề đã xóa)', thoi_gian_phut: 0 };
+          const conGio = !l.nop_luc && Date.now() < hetHan(l, de);
+          const tong = tinhTong(l, de, bai || []);
+          const trangThai = conGio ? '<span class="tag vang">Đang làm</span>'
+            : l.nop_luc ? '<span class="tag xanh">Đã nộp</span>' : '<span class="tag do">Hết giờ</span>';
+          const nut = conGio
+            ? `<button class="btn btn-primary btn-nho" data-tiep="${l.id}">Làm tiếp</button>`
+            : `<button class="btn btn-ghost btn-nho" data-xem="${l.id}">Xem bài</button>`;
+          return `<tr><td>${anToan(de.ten)}</td><td>${new Date(l.bat_dau).toLocaleString('vi-VN')}</td>
+            <td>${trangThai}</td><td><b>${tong.chu}</b></td><td>${nut}</td></tr>`;
+        }).join('')}</table>`;
+      khung.querySelectorAll('[data-xem]').forEach(n => n.addEventListener('click', () => {
+        const l = luot.find(x => x.id === Number(n.dataset.xem));
+        hienKetQua(l, dsDe.find(d => d.id === l.de_thi_id));
+      }));
+      khung.querySelectorAll('[data-tiep]').forEach(n => n.addEventListener('click', () => {
+        const l = luot.find(x => x.id === Number(n.dataset.tiep));
+        batDauThi(l.de_thi_id, l);
+      }));
+    }
+
+    // Tổng điểm thang 10 = trung bình có hệ số của điểm từng câu (câu bỏ trống = 0)
+    function tinhTong(luot, de, dsBai) {
+      const cau = caucuaDe(de.id);
+      if (!cau.length) return { diem: null, chu: '—' };
+      const baiCuaLuot = dsBai.filter(b => b.luot_thi_id === luot.id);
+      let tu = 0, mau = 0, choCham = false;
+      cau.forEach(c => {
+        const b = baiCuaLuot.find(x => x.problem_id === c.problem_id);
+        mau += Number(c.he_so);
+        if (b && !b.nhan_xet) choCham = true;
+        tu += (b && b.diem !== null ? Number(b.diem) : 0) * Number(c.he_so);
+      });
+      const diem = mau ? tu / mau : 0;
+      return { diem, chu: choCham ? '⏳' : diemDep(diem), choCham };
+    }
+
+    // ---------- 2. Vào phòng thi ----------
+    async function batDauThi(deId, luotCo = null) {
+      const de = dsDe.find(d => d.id === deId);
+      const cau = caucuaDe(deId);
+      if (!cau.length) return thongBao('tb-chung', 'Đề này chưa có câu nào.', 'loi');
+
+      let luot = luotCo;
+      if (!luot) {
+        const { data, error } = await db.from('luot_thi').insert({ de_thi_id: deId }).select('id, de_thi_id, bat_dau, nop_luc').single();
+        if (error) return thongBao('tb-chung', dichLoi(error), 'loi');
+        luot = data;
+      }
+      const { data: deBai, error } = await db.from('problems').select('id, de_bai, chu_de, khoi_lop').in('id', cau.map(c => c.problem_id));
+      if (error) return thongBao('tb-chung', dichLoi(error), 'loi');
+
+      document.getElementById('khu-chon-de').hidden = true;
+      document.getElementById('khu-thi').hidden = false;
+      document.getElementById('ten-de-thi').textContent = de.ten;
+      document.getElementById('so-cau').textContent = `${cau.length} câu · ${de.thoi_gian_phut} phút`;
+      thongBao('tb-thi', luotCo ? 'Em đang làm tiếp lượt thi cũ. Phần đã gõ trước đó không được lưu, em làm lại các câu nhé.' : '', 'tin');
+
+      const khung = document.getElementById('cac-cau');
+      khung.innerHTML = '';
+      const oGiai = {};
+      cau.forEach((c, i) => {
+        const p = deBai.find(x => x.id === c.problem_id) || { de_bai: '(không tải được đề)' };
+        const the = document.createElement('div');
+        the.className = 'card';
+        the.innerHTML = `<div class="cau-so">Câu ${i + 1}${Number(c.he_so) !== 1 ? ` <span class="tag vang">hệ số ${diemDep(c.he_so)}</span>` : ''}</div>
+          <p class="problem">${anToan(p.de_bai)}</p><div class="o-giai"></div>`;
+        khung.appendChild(the);
+        veCongThuc(the.querySelector('.problem'));
+        oGiai[c.problem_id] = TrinhSoan.tao(the.querySelector('.o-giai'));
+      });
+
+      dangThi = { luot, de, cau, oGiai, daNop: false };
+      chayDongHo();
+      window.scrollTo({ top: 0 });
+      window.onbeforeunload = () => (dangThi && !dangThi.daNop ? 'Bài thi chưa nộp' : undefined);
+    }
+
+    function chayDongHo() {
+      const dongHo = document.getElementById('dong-ho');
+      const capNhat = () => {
+        const con = Math.max(0, Math.round((hetHan(dangThi.luot, dangThi.de) - Date.now()) / 1000));
+        dongHo.textContent = `${String(Math.floor(con / 60)).padStart(2, '0')}:${String(con % 60).padStart(2, '0')}`;
+        dongHo.classList.toggle('sap-het', con <= 60);
+        if (con === 0) nopBai(true);
+      };
+      capNhat();
+      dangThi.hen = setInterval(capNhat, 1000);
+    }
+
+    // ---------- 3. Nộp bài và chấm ----------
+    async function nopBai(hetGio = false) {
+      if (!dangThi || dangThi.daNop) return;
+      const { luot, de, cau, oGiai } = dangThi;
+
+      if (!hetGio) {
+        const thieu = cau.findIndex(c => oGiai[c.problem_id].conOTrong());
+        if (thieu >= 0) return thongBao('tb-thi', `Câu ${thieu + 1} còn ô □ chưa điền. Điền xong hoặc xóa ô đó rồi nộp.`, 'loi');
+      }
+      dangThi.daNop = true;
+      clearInterval(dangThi.hen);
+      window.onbeforeunload = null;
+      Object.values(oGiai).forEach(o => o.khoa(true));
+      const nut = document.getElementById('nut-nop');
+      nut.disabled = true;
+      thongBao('tb-thi', hetGio ? '⏰ Hết giờ! Đang nộp bài…' : 'Đang nộp bài…', 'tin');
+
+      // Lưu từng câu (câu bỏ trống thì không lưu, tính 0 điểm)
+      const daLuu = [];
+      for (const c of cau) {
+        const buoc = oGiai[c.problem_id].layBuoc().filter(b => !b.includes('\\placeholder'));
+        if (!buoc.length) continue;
+        const { data, error } = await db.from('submissions')
+          .insert({ problem_id: c.problem_id, cac_buoc: buoc, luot_thi_id: luot.id }).select('id').single();
+        if (error) {
+          const quaGio = /row-level security/i.test(error.message);
+          thongBao('tb-thi', quaGio ? 'Không nộp được vì đã quá giờ làm bài.' : dichLoi(error), 'loi');
+          break;
+        }
+        daLuu.push(data.id);
+      }
+      await db.from('luot_thi').update({ nop_luc: new Date().toISOString() }).eq('id', luot.id);
+
+      // Chấm lần lượt từng câu
+      for (let i = 0; i < daLuu.length; i++) {
+        thongBao('tb-thi', `Đang chấm câu ${i + 1}/${daLuu.length}…`, 'tin');
+        try { await chamMotBai(daLuu[i]); } catch (e) { console.warn('Chưa chấm được', e.message); }
+      }
+      const { data: l } = await db.from('luot_thi').select('id, de_thi_id, bat_dau, nop_luc').eq('id', luot.id).single();
+      dangThi = null;
+      hienKetQua(l || luot, de);
+    }
+
+    // ---------- 4. Xem kết quả một lượt thi ----------
+    async function hienKetQua(luot, de) {
+      document.getElementById('khu-chon-de').hidden = true;
+      document.getElementById('khu-thi').hidden = true;
+      document.getElementById('khu-ket-qua').hidden = false;
+      window.scrollTo({ top: 0 });
+
+      const cau = caucuaDe(de.id);
+      const [{ data: bai }, { data: deBai }] = await Promise.all([
+        db.from('submissions').select('id, luot_thi_id, problem_id, cac_buoc, diem, nhan_xet').eq('luot_thi_id', luot.id),
+        db.from('problems').select('id, de_bai').in('id', cau.map(c => c.problem_id))
+      ]);
+      const tong = tinhTong(luot, de, bai || []);
+      document.getElementById('kq-tieu-de').textContent = '📋 ' + de.ten;
+      document.getElementById('kq-mo-ta').textContent = `Thi lúc ${new Date(luot.bat_dau).toLocaleString('vi-VN')}`;
+      document.getElementById('kq-tong').textContent = diemDep(tong.diem);
+      document.getElementById('kq-ghi-chu').textContent = tong.choCham ? 'Còn câu chưa chấm xong, bấm "Chấm ngay" ở câu đó.' : 'Câu bỏ trống tính 0 điểm. Điểm do máy chấm, chỉ để tham khảo.';
+
+      const khung = document.getElementById('kq-cac-cau');
+      khung.innerHTML = cau.map((c, i) => {
+        const p = (deBai || []).find(x => x.id === c.problem_id) || { de_bai: '' };
+        const b = (bai || []).find(x => x.problem_id === c.problem_id);
+        let than;
+        if (!b) than = '<p class="hint">Em bỏ trống câu này.</p>';
+        else {
+          const nx = b.nhan_xet;
+          than = `<ol class="buoc-kq">${(b.cac_buoc || []).map((buoc, k) => {
+              const t = nx?.cac_buoc?.[k] || {};
+              return `<li class="${t.trang_thai || ''}"><span class="dau">${DAU[t.trang_thai] || ''}</span>${latexHTML(buoc)}${t.nhan_xet ? `<span class="nx">${anToan(t.nhan_xet)}</span>` : ''}</li>`;
+            }).join('')}</ol>
+            ${nx ? `<div class="nx-chung">${nx.nhan_xet_chung ? '💬 ' + anToan(nx.nhan_xet_chung) : ''}${nx.goi_y ? '<br>💡 ' + anToan(nx.goi_y) : ''}</div>`
+                 : `<button class="btn btn-ghost btn-nho" data-cham="${b.id}">Chấm ngay</button>`}`;
+        }
+        const diem = b && b.nhan_xet ? `<span class="tag ${b.diem >= 5 ? 'xanh' : 'do'}">${diemDep(b.diem)}/10</span>` : (b ? '<span class="tag vang">Chờ chấm</span>' : '<span class="tag xam">0/10</span>');
+        return `<div class="card"><div class="cau-so" style="display:flex;justify-content:space-between">Câu ${i + 1} ${diem}</div>
+          <p class="problem">${anToan(p.de_bai)}</p>${than}</div>`;
+      }).join('');
+      veCongThuc(khung);
+      khung.querySelectorAll('[data-cham]').forEach(n => n.addEventListener('click', async () => {
+        n.disabled = true; n.textContent = 'Đang chấm…';
+        try { await chamMotBai(Number(n.dataset.cham)); } catch (e) { n.textContent = 'Lỗi: ' + e.message; return; }
+        hienKetQua(luot, de);
+      }));
+    }
+
+    // ---------- Khởi động ----------
+    window.addEventListener('DOMContentLoaded', async () => {
+      phien = await canDangNhap();
+      if (!phien) return;
+      const hoSo = await layHoSo(phien);
+      await veThanhMenu(hoSo.vai_tro === 'giao_vien');
+      document.getElementById('nut-nop').addEventListener('click', () => nopBai(false));
+      document.getElementById('nut-ve-ds').addEventListener('click', () => {
+        document.getElementById('khu-ket-qua').hidden = true;
+        document.getElementById('khu-chon-de').hidden = false;
+        taiLichSu();
+      });
+      taiDanhSach();
+    });
+  </script>
+</body>
+</html>

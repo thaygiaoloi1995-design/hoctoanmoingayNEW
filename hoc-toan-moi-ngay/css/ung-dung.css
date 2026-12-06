@@ -1,0 +1,91 @@
+/* =====================================================================
+   HỌC TOÁN MỖI NGÀY · Kiểu dáng dùng chung cho các trang ứng dụng
+   (thi-thu.html, tien-do.html, giao-vien.html)
+   ===================================================================== */
+:root {
+  --main: #FF7A1A; --main-dark: #E25E00; --accent: #FF4F81; --sun: #FFC93C; --mint: #16C79A;
+  --ink: #2B1D16; --muted: #7A6358; --tint: #FFF6EE; --line: #FFE3CC;
+  --shadow: 0 14px 40px rgba(255, 122, 26, 0.16);
+  --grad: linear-gradient(120deg, var(--accent) 0%, var(--main) 55%, var(--sun) 100%);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: var(--ink); background: var(--tint); line-height: 1.6; min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+.container { width: min(960px, 92%); margin: 0 auto; }
+[hidden] { display: none !important; }
+
+/* Thanh menu (do js/tien-ich.js vẽ) */
+.nav { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.nav-inner { width: min(960px, 92%); margin: 0 auto; display: flex; justify-content: space-between; align-items: center; min-height: 64px; gap: 12px; flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+.logo b { color: var(--main); }
+.nav-links { display: flex; gap: 16px; font-weight: 600; color: var(--muted); flex-wrap: wrap; font-size: .95rem; }
+.nav-links a:hover, .nav-links a.dang-xem { color: var(--main-dark); }
+.nav-links a.dang-xem { border-bottom: 2px solid var(--main); }
+
+h1 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 32px 0 4px; }
+h2 { font-size: 1.15rem; margin-bottom: 12px; }
+h3 { font-size: 1rem; margin-bottom: 8px; }
+.sub { color: var(--muted); margin-bottom: 20px; }
+
+.card { background: #fff; border-radius: 22px; padding: 24px; box-shadow: var(--shadow); margin-bottom: 20px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.so-lieu { background: var(--tint); border-radius: 16px; padding: 14px 16px; }
+.so-lieu small { display: block; color: var(--muted); font-size: .85rem; }
+.so-lieu b { font-size: 1.6rem; color: var(--main-dark); }
+
+.btn { display: inline-block; padding: 11px 22px; border-radius: 999px; border: 2px solid transparent; font-family: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; text-align: center; transition: transform .15s; }
+.btn:hover { transform: translateY(-2px); }
+.btn:disabled { opacity: .6; cursor: wait; transform: none; }
+.btn-primary { background: var(--grad); color: #fff; box-shadow: 0 8px 22px rgba(255, 79, 129, .28); }
+.btn-ghost { background: #fff; color: var(--main-dark); border-color: var(--main); }
+.btn-nho { padding: 6px 14px; font-size: .85rem; }
+.btn-do { background: #fff; color: #B42318; border-color: #F3B5B5; }
+
+label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+input, select, textarea { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1.5px solid #F5D9C6; font-family: inherit; font-size: .95rem; color: var(--ink); background: #fff; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
+.hang { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.hang > * { flex: 1; min-width: 160px; }
+.hang > .btn { flex: 0 0 auto; }
+
+.msg { padding: 12px 14px; border-radius: 12px; margin: 12px 0; font-size: .95rem; }
+.msg.ok { background: #E7FAF3; color: #0B7A5E; }
+.msg.loi { background: #FFECEC; color: #B42318; }
+.msg.tin { background: #FFF7E1; color: #7A5A00; }
+.msg a { text-decoration: underline; font-weight: 700; }
+
+.tag { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .8rem; font-weight: 600; background: #FFEBDB; color: var(--main-dark); }
+.tag.xanh { background: #E3FAF3; color: #0B7A5E; }
+.tag.do { background: #FFE4E4; color: #B42318; }
+.tag.vang { background: #FFF1D0; color: #9A6B00; }
+.tag.xam { background: #F1ECE8; color: var(--muted); }
+
+table.bang { width: 100%; border-collapse: collapse; font-size: .92rem; }
+table.bang th { text-align: left; color: var(--muted); font-weight: 600; font-size: .82rem; padding: 8px 10px; border-bottom: 2px solid var(--line); }
+table.bang td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.cuon-ngang { overflow-x: auto; }
+
+.thanh { height: 10px; border-radius: 99px; background: #FDEBDD; overflow: hidden; }
+.thanh > div { height: 100%; border-radius: 99px; background: var(--grad); }
+
+.trong { color: var(--muted); text-align: center; padding: 18px; }
+.hint { color: var(--muted); font-size: .88rem; }
+.problem { font-size: 1.15rem; font-weight: 500; }
+
+/* Ô viết lời giải dùng chung (js/trinh-soan.js) */
+.trinh-soan { margin-top: 12px; }
+.ts-mo-bang, .ts-them { padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; font-family: inherit; font-size: .85rem; font-weight: 600; color: var(--main-dark); cursor: pointer; }
+.ts-them { margin-top: 4px; }
+.ts-bang { margin: 10px 0; padding: 10px; background: var(--tint); border-radius: 14px; }
+.ts-tab { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ts-tab button { padding: 4px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; font-family: inherit; font-size: .8rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.ts-tab button.active { background: var(--main); border-color: var(--main); color: #fff; }
+.ts-nut { display: flex; flex-wrap: wrap; gap: 5px; }
+.ts-nut button { min-width: 42px; height: 38px; padding: 0 6px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; }
+.ts-buoc { display: grid; grid-template-columns: 64px 1fr 32px; gap: 8px; align-items: center; margin: 8px 0; }
+.ts-so { font-weight: 600; color: var(--muted); font-size: .85rem; }
+.ts-xoa { width: 32px; height: 32px; border-radius: 50%; border: none; background: #FFECEC; color: #B42318; cursor: pointer; }
+.trinh-soan math-field { display: block; width: 100%; min-height: 46px; font-size: 1.25rem; padding: 5px 10px; border: 1.5px solid #F5D9C6; border-radius: 12px; background: #fff; --caret-color: var(--main); }
+.trinh-soan math-field:focus-within { border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
+@media (max-width: 560px) { .ts-buoc { grid-template-columns: 1fr 32px; } .ts-so { grid-column: 1 / -1; margin-bottom: -6px; } }

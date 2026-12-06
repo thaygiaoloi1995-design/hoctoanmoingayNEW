@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài hôm nay · Học toán mỗi ngày</title>
+
+  <!-- Phông chữ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- KaTeX: HIỂN THỊ công thức (đề bài, bài đã nộp) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- MathLive: ô để học sinh GÕ công thức -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathlive"></script>
+
+  <style>
+    :root {
+      --main: #FF7A1A; --main-dark: #E25E00; --accent: #FF4F81; --sun: #FFC93C; --mint: #16C79A;
+      --ink: #2B1D16; --muted: #7A6358; --tint: #FFF6EE; --line: #FFE3CC;
+      --shadow: 0 14px 40px rgba(255, 122, 26, 0.16);
+      --grad: linear-gradient(120deg, var(--accent) 0%, var(--main) 55%, var(--sun) 100%);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: var(--ink); background: var(--tint); line-height: 1.6; }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(820px, 92%); margin: 0 auto; }
+
+    /* Thanh trên cùng */
+    .nav { background: #fff; border-bottom: 1px solid var(--line); }
+    .nav-inner { display: flex; justify-content: space-between; align-items: center; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+    .logo b { color: var(--main); }
+    .nav-links { display: flex; gap: 16px; font-weight: 600; color: var(--main-dark); flex-wrap: wrap; }
+
+    h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 36px 0 4px; }
+    .date { color: var(--muted); margin-bottom: 20px; }
+    h2 { font-size: 1.15rem; margin: 0 0 12px; }
+
+    .card { background: #fff; border-radius: 22px; padding: 26px; box-shadow: var(--shadow); margin-bottom: 22px; }
+    .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tag { padding: 4px 12px; border-radius: 99px; font-size: .85rem; font-weight: 600; background: #FFEBDB; color: var(--main-dark); }
+    .tag.pink { background: #FFE4EC; color: #D8285D; }
+    .tag.yellow { background: #FFF1D0; color: #9A6B00; }
+    .problem { font-size: 1.3rem; font-weight: 500; }
+    .problem .katex { font-size: 1.15em; }
+
+    /* Bảng ký hiệu theo nhóm */
+    .nhom-tab { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .nhom-tab button { padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; font-family: inherit; font-size: .88rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .nhom-tab button.active { background: var(--main); border-color: var(--main); color: #fff; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; padding: 10px; background: var(--tint); border-radius: 14px; }
+    .toolbar button { min-width: 46px; height: 42px; padding: 0 8px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: .95rem; cursor: pointer; color: var(--ink); }
+    .toolbar button:hover { border-color: var(--main); }
+    .toolbar .katex { font-size: 1em; }
+
+    /* Các dòng lời giải */
+    .step { display: grid; grid-template-columns: 70px 1fr 36px; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .step-label { font-weight: 600; color: var(--muted); font-size: .9rem; }
+    math-field {
+      display: block; width: 100%; min-height: 50px;
+      font-size: 1.35rem; padding: 6px 12px;
+      border: 1.5px solid #F5D9C6; border-radius: 12px; background: #fff;
+      --caret-color: var(--main); --selection-background-color: #FFE3CC;
+      --placeholder-color: #C4AFA3;
+    }
+    math-field:focus-within { outline: none; border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
+    .xoa { width: 36px; height: 36px; border-radius: 50%; border: none; background: #FFECEC; color: #B42318; font-size: 1.1rem; cursor: pointer; }
+    .xoa:hover { background: #FFD6D6; }
+
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: 12px 24px; border-radius: 999px; border: 2px solid transparent; font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform .15s; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:disabled { opacity: .6; cursor: wait; transform: none; }
+    .btn-primary { background: var(--grad); color: #fff; box-shadow: 0 8px 22px rgba(255, 79, 129, .3); }
+    .btn-ghost { background: #fff; color: var(--main-dark); border-color: var(--main); }
+    .hint { color: var(--muted); font-size: .88rem; margin-top: 12px; }
+    kbd { background: var(--tint); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: .82rem; }
+
+    .msg { padding: 12px 14px; border-radius: 12px; margin-top: 14px; font-size: .95rem; }
+    .msg.ok { background: #E7FAF3; color: #0B7A5E; }
+    .msg.loi { background: #FFECEC; color: #B42318; }
+    .msg.tin { background: #FFF7E1; color: #7A5A00; }
+    .msg a { text-decoration: underline; font-weight: 700; }
+    [hidden] { display: none !important; }
+
+    /* Khung hình vẽ */
+    details.hinh { margin-top: 18px; border: 1.5px dashed #FFC9A3; border-radius: 16px; padding: 12px 16px; }
+    details.hinh > summary { cursor: pointer; font-weight: 700; color: var(--main-dark); }
+    .hinh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    .hinh textarea { width: 100%; min-height: 190px; padding: 12px; border-radius: 12px; border: 1.5px solid #F5D9C6; font: 14px/1.5 ui-monospace, Consolas, monospace; color: var(--ink); resize: vertical; }
+    .hinh textarea:focus { outline: none; border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
+    .xem-truoc { min-height: 190px; border-radius: 12px; background: #fff; border: 1.5px solid var(--line); display: grid; place-items: center; padding: 6px; color: var(--muted); font-size: .9rem; text-align: center; }
+    .loi-ve { color: #B42318; font-size: .85rem; margin-top: 6px; white-space: pre-line; }
+    .vi-du { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .vi-du button { padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--tint); font-family: inherit; font-size: .82rem; cursor: pointer; color: var(--ink); }
+    .vi-du button:hover { border-color: var(--main); }
+    details.hd { margin-top: 12px; font-size: .88rem; }
+    details.hd summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+    .bang-lenh { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .bang-lenh td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .bang-lenh code { font: 13px ui-monospace, Consolas, monospace; background: var(--tint); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+    .nop-hinh { margin-top: 8px; text-align: center; }
+    @media (max-width: 640px) { .hinh-grid { grid-template-columns: 1fr; } }
+
+    /* Bài đã nộp */
+    .nop { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+    .nop-head { display: flex; justify-content: space-between; font-size: .88rem; color: var(--muted); margin-bottom: 6px; }
+    .nop-head b { color: var(--main-dark); }
+    .nop ol { padding-left: 22px; }
+    .nop li { margin: 4px 0; }
+
+    .nop-head b.diem { font-size: 1.05rem; }
+    .nop li { margin: 6px 0; }
+    .nop li.dung::marker { color: #0B7A5E; }
+    .nop li .dau { display: inline-block; width: 22px; font-weight: 800; }
+    .nop li.dung .dau { color: #0B7A5E; } .nop li.sai .dau { color: #B42318; } .nop li.thieu .dau { color: #B7791F; }
+    .nop li.sai { background: #FFF3F3; border-radius: 8px; padding: 2px 6px; }
+    .nop .nx-buoc { display: block; font-size: .85rem; color: var(--muted); margin-left: 22px; }
+    .nop .nx-chung { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--tint); font-size: .93rem; }
+    .nop .nx-chung p + p { margin-top: 4px; }
+    .nop .ghi-chu { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+    .nut-cham { margin-top: 8px; padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--main); background: #fff; color: var(--main-dark); font-family: inherit; font-weight: 700; cursor: pointer; }
+
+    /* Danh sách bài */
+    .list { display: grid; gap: 12px; margin-bottom: 60px; }
+    .item { background: #fff; border-radius: 16px; padding: 14px 18px; box-shadow: 0 4px 14px rgba(255, 122, 26, .08); cursor: pointer; border: 2px solid transparent; }
+    .item:hover { border-color: var(--line); }
+    .item.active { border-color: var(--main); }
+    .item small { color: var(--muted); display: block; margin-bottom: 2px; }
+
+    @media (max-width: 560px) {
+      .step { grid-template-columns: 1fr 36px; }
+      .step-label { grid-column: 1 / -1; margin-bottom: -6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="logo">
+        <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">
+          <defs><linearGradient id="lg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC93C"/><stop offset="1" stop-color="#FF7A1A"/></linearGradient></defs>
+          <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg3)"/>
+          <g stroke="#fff" stroke-width="3" stroke-linecap="round">
+            <line x1="24" y1="7" x2="24" y2="12"/><line x1="10" y1="14" x2="13.5" y2="17.5"/><line x1="38" y1="14" x2="34.5" y2="17.5"/>
+            <line x1="6" y1="28" x2="10.5" y2="28"/><line x1="42" y1="28" x2="37.5" y2="28"/>
+          </g>
+          <circle cx="24" cy="29" r="11" fill="#fff"/>
+          <text x="24" y="34.5" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="#FF7A1A">π</text>
+        </svg>
+        <span>Học toán <b>mỗi ngày</b></span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Trang chủ</a>
+        <a href="thi-thu.html">Thi thử</a>
+        <a href="tien-do.html">Tiến độ</a>
+        <a href="dang-nhap.html" id="link-tai-khoan">Đăng nhập</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>📝 Bài hôm nay</h1>
+    <p class="date" id="ngay"></p>
+
+    <!-- ĐỀ BÀI -->
+    <section class="card" id="the-de"><p>Đang tải đề bài…</p></section>
+
+    <!-- Ô VIẾT LỜI GIẢI -->
+    <section class="card" id="khung-loi-giai" hidden>
+      <h2>✍️ Lời giải của bạn</h2>
+
+      <div class="nhom-tab" id="nhom-tab"></div>
+      <div class="toolbar" id="thanh-ky-hieu"></div>
+      <div id="cac-buoc"></div>
+
+      <details class="hinh" id="khung-hinh">
+        <summary>📐 Hình vẽ (không bắt buộc)</summary>
+        <div class="hinh-grid">
+          <div>
+            <textarea id="lenh-ve" spellcheck="false" placeholder="Mỗi dòng một lệnh, ví dụ:&#10;tamgiac ABC&#10;duongcao AH BC&#10;trungdiem M BC&#10;doan AM"></textarea>
+            <div class="loi-ve" id="loi-ve"></div>
+          </div>
+          <div class="xem-truoc" id="xem-truoc">Hình sẽ hiện ở đây khi bạn gõ lệnh</div>
+        </div>
+        <div class="vi-du" id="vi-du"></div>
+        <details class="hd">
+          <summary>📖 Danh sách lệnh vẽ</summary>
+          <table class="bang-lenh" id="bang-lenh"></table>
+          <p class="hint">Tên điểm viết IN HOA. Tọa độ viết A(1;2), số thập phân dùng dấu phẩy hoặc chấm đều được. Dòng bắt đầu bằng # là ghi chú.</p>
+        </details>
+      </details>
+
+      <div class="actions">
+        <button class="btn btn-ghost" id="nut-them">+ Thêm bước</button>
+        <button class="btn btn-primary" id="nut-nop">Nộp bài</button>
+      </div>
+      <p class="hint">
+        Mỗi dòng là một bước. Nhấn <kbd>Enter</kbd> để xuống bước mới.
+        Gõ nhanh: <kbd>/</kbd> phân số, <kbd>^</kbd> số mũ, <kbd>sqrt</kbd> căn,
+        <kbd>goc</kbd> ∠, <kbd>tamgiac</kbd> △, <kbd>vuong</kbd> ⊥, <kbd>songsong</kbd> ∥,
+        <kbd>thuoc</kbd> ∈, <kbd>suyra</kbd> ⇒, <kbd>vecto</kbd> vectơ, <kbd>hoac</kbd> chữ "hoặc".
+        Bấm biểu tượng bàn phím ⌨ trong ô để mở bàn phím toán có thêm phím Hình học và Tập hợp.
+      </p>
+      <p class="msg" id="thong-bao" hidden></p>
+    </section>
+
+    <!-- BÀI ĐÃ NỘP -->
+    <section class="card" id="khung-da-nop" hidden>
+      <h2>📚 Bài bạn đã nộp cho đề này</h2>
+      <div id="ds-da-nop"></div>
+    </section>
+
+    <h2 style="margin-top: 34px;">Các bài khác</h2>
+    <div class="list" id="danh-sach"></div>
+  </main>
+
+  <!-- Supabase và file kết nối dùng chung (khóa nằm trong js/ket-noi.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script src="js/ve-hinh.js"></script>
+
+  <script>
+    const TEN_DO_KHO = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
+
+    // Bài được chấm bởi hàm "cham-bai" chạy trên Supabase (Edge Function)
+
+    // ===================================================================
+    // BẢNG KÝ HIỆU: [tên hiện khi rê chuột, mã LaTeX chèn vào, (tùy chọn) hình mẫu trên nút]
+    // #@ = phần đang chọn/vừa gõ, #? và #0 = ô trống để điền tiếp
+    // Muốn thêm ký hiệu: thêm một dòng ['Tên', 'mã LaTeX'] vào nhóm phù hợp
+    // ===================================================================
+    const NHOM_KY_HIEU = {
+      'Cơ bản': [
+        ['Phân số', '\\frac{#@}{#?}'], ['Căn bậc hai', '\\sqrt{#0}'], ['Căn bậc n', '\\sqrt[#?]{#0}'],
+        ['Bình phương', '#@^{2}'], ['Lũy thừa', '#@^{#?}'], ['Chỉ số dưới', '#@_{#?}'],
+        ['Ngoặc tròn', '\\left(#0\\right)'], ['Ngoặc vuông', '\\left[#0\\right]'], ['Giá trị tuyệt đối', '\\left|#0\\right|'],
+        ['Cộng trừ', '\\pm'], ['Nhân', '\\times'], ['Chia', '\\div'], ['Chấm nhân', '\\cdot'],
+        ['Khác', '\\ne'], ['Xấp xỉ', '\\approx'], ['Nhỏ hơn hoặc bằng', '\\le'], ['Lớn hơn hoặc bằng', '\\ge'],
+        ['Phần trăm', '\\%'], ['Vô cực', '\\infty']
+      ],
+      'Đại số': [
+        ['Hệ 2 phương trình', '\\begin{cases}#0\\\\#?\\end{cases}'],
+        ['Hệ 3 phương trình', '\\begin{cases}#0\\\\#?\\\\#?\\end{cases}'],
+        ['Hoặc (ngoặc vuông)', '\\left[\\begin{array}{l}#0\\\\#?\\end{array}\\right.'],
+        ['Suy ra', '\\Rightarrow'], ['Tương đương', '\\Leftrightarrow'], ['Mũi tên', '\\to'],
+        ['Delta', '\\Delta'], ["Delta phẩy", "\\Delta'"], ['Nghiệm x₁, x₂', 'x_{1,2}'],
+        ['Logarit cơ số', '\\log_{#?}\\left(#0\\right)'], ['Logarit tự nhiên', '\\ln\\left(#0\\right)'], ['Mũ e', 'e^{#?}'],
+        ['Giai thừa', '#@!'], ['Tổ hợp', 'C_{#?}^{#?}'], ['Chỉnh hợp', 'A_{#?}^{#?}'],
+        ['Tổng sigma', '\\sum_{#?}^{#?}'], ['Phần nguyên', '\\left\\lfloor #0\\right\\rfloor']
+      ],
+      'Hình học': [
+        ['Góc', '\\angle'], ['Góc có mũ', '\\widehat{#0}', '\\widehat{ABC}'], ['Tam giác', '\\triangle'],
+        ['Độ', '^{\\circ}', '60^{\\circ}'], ['Vuông góc', '\\perp'], ['Song song', '\\parallel'],
+        ['Đồng dạng', '\\backsim'], ['Bằng nhau (trùng khít)', '\\cong'],
+        ['Đoạn thẳng', '\\overline{#0}', '\\overline{AB}'], ['Vectơ', '\\overrightarrow{#0}', '\\overrightarrow{AB}'], ['Độ dài vectơ', '\\left|\\overrightarrow{#0}\\right|', '|\\overrightarrow{AB}|'],
+        ['Cung', '\\overset{\\frown}{#0}', '\\overset{\\frown}{AB}'], ['Đường tròn', '\\odot'], ['Hình vuông', '\\square'],
+        ['Thuộc', '\\in'], ['Giao', '\\cap'], ['Phẩy (A phẩy)', "#@'", "A'"],
+        ['Pi', '\\pi'], ['Tích vô hướng', '\\overrightarrow{#0}\\cdot\\overrightarrow{#?}', '\\vec{a}\\cdot\\vec{b}']
+      ],
+      'Tập hợp & logic': [
+        ['Thuộc', '\\in'], ['Không thuộc', '\\notin'], ['Tập con', '\\subset'], ['Không là tập con', '\\not\\subset'],
+        ['Tập con hoặc bằng', '\\subseteq'], ['Giao', '\\cap'], ['Hợp', '\\cup'], ['Hiệu', '\\setminus'],
+        ['Tập rỗng', '\\varnothing'], ['Tập hợp', '\\left\\{#0\\right\\}'],
+        ['Số tự nhiên', '\\mathbb{N}'], ['Số tự nhiên khác 0', '\\mathbb{N}^*'], ['Số nguyên', '\\mathbb{Z}'],
+        ['Số hữu tỉ', '\\mathbb{Q}'], ['Số thực', '\\mathbb{R}'],
+        ['Đoạn', '\\left[#0;#?\\right]'], ['Khoảng', '\\left(#0;#?\\right)'], ['Nửa khoảng', '\\left[#0;#?\\right)'],
+        ['Với mọi', '\\forall'], ['Tồn tại', '\\exists'], ['Phủ định', '\\overline{#0}', '\\overline{P}']
+      ],
+      'Lượng giác & giải tích': [
+        ['sin', '\\sin'], ['cos', '\\cos'], ['tan', '\\tan'], ['cot', '\\cot'], ['sin bình phương', '\\sin^2'],
+        ['Giới hạn', '\\lim_{#?\\to#?}'], ['x dần tới vô cực', 'x\\to+\\infty'],
+        ['Đạo hàm', "#@'"], ["f'(x)", "f'\\left(x\\right)"],
+        ['Tích phân', '\\int_{#?}^{#?}#0\\,dx'], ['Nguyên hàm', '\\int #0\\,dx'],
+        ['Dấu tích phân', '\\int'], ['dx', '\\,dx'], ['Vô cực', '\\infty']
+      ],
+      'Từ nối': [
+        ['hoặc', '\\text{ hoặc }'], ['và', '\\text{ và }'], ['vậy', '\\text{Vậy }'], ['nên', '\\text{ nên }'],
+        ['với', '\\text{ với }'], ['khi', '\\text{ khi }'], ['(loại)', '\\text{ (loại)}'], ['(thỏa mãn)', '\\text{ (thỏa mãn)}'],
+        ['Tập nghiệm', 'S=\\left\\{#0\\right\\}'], ['Chữ tự do', '\\text{#0}']
+      ],
+      'Chữ Hy Lạp': [
+        ['alpha', '\\alpha'], ['beta', '\\beta'], ['gamma', '\\gamma'], ['delta', '\\delta'],
+        ['epsilon', '\\varepsilon'], ['theta', '\\theta'], ['lambda', '\\lambda'], ['mu', '\\mu'],
+        ['pi', '\\pi'], ['rho', '\\rho'], ['sigma', '\\sigma'], ['phi', '\\varphi'], ['omega', '\\omega'],
+        ['Delta', '\\Delta'], ['Omega', '\\Omega'], ['Sigma', '\\Sigma']
+      ]
+    };
+
+    // Phím tắt gõ bằng chữ không dấu (gõ xong tự đổi thành ký hiệu)
+    const PHIM_TAT = {
+      goc: '\\angle', tamgiac: '\\triangle', vuong: '\\perp', songsong: '\\parallel',
+      dongdang: '\\backsim', bangnhau: '\\cong', vecto: '\\overrightarrow{#?}',
+      thuoc: '\\in', ngoai: '\\notin', tapcon: '\\subset', giao: '\\cap', hop: '\\cup', rong: '\\varnothing',
+      suyra: '\\Rightarrow', tuongduong: '\\Leftrightarrow', xapxi: '\\approx', khac: '\\ne',
+      voimoi: '\\forall', tontai: '\\exists',
+      hoac: '\\text{ hoặc }', loai: '\\text{ (loại)}', thoaman: '\\text{ (thỏa mãn)}'
+    };
+
+    // Thêm 2 trang Hình học và Tập hợp vào bàn phím ảo của MathLive
+    function caiBanPhimAo() {
+      const thanhHang = (ds) => {
+        const hang = [];
+        for (let i = 0; i < ds.length; i += 7) {
+          hang.push(ds.slice(i, i + 7).map(([ten, latex]) => ({ latex, tooltip: ten })));
+        }
+        return hang;
+      };
+      window.mathVirtualKeyboard.layouts = [
+        'numeric', 'symbols',
+        { label: 'Hình học', tooltip: 'Ký hiệu hình học', rows: thanhHang(NHOM_KY_HIEU['Hình học']) },
+        { label: 'Tập hợp', tooltip: 'Tập hợp và logic', rows: thanhHang(NHOM_KY_HIEU['Tập hợp & logic']) },
+        'alphabetic', 'greek'
+      ];
+    }
+
+    let deDangChon = null;   // đề đang hiển thị
+    let oDangGo = null;      // ô math-field vừa được bấm vào
+
+    // ---------- Tiện ích ----------
+    function homNay() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function dinhDangNgay(chuoi) {
+      if (!chuoi) return '';
+      const [n, t, ng] = chuoi.slice(0, 10).split('-');
+      return `${ng}/${t}/${n}`;
+    }
+    function anToan(chu) {
+      const div = document.createElement('div');
+      div.textContent = chu ?? '';
+      return div.innerHTML;
+    }
+    function veCongThuc(phanTu) {
+      renderMathInElement(phanTu, {
+        delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+        throwOnError: false
+      });
+    }
+    function latexThanhHTML(latex) {
+      return katex.renderToString(latex, { throwOnError: false });
+    }
+
+    // ---------- Ô viết lời giải ----------
+    function danhSoLai() {
+      document.querySelectorAll('#cac-buoc .step').forEach((dong, i) => {
+        dong.querySelector('.step-label').textContent = 'Bước ' + (i + 1);
+      });
+    }
+
+    function themBuoc(sauDong = null, noiDung = '') {
+      const dong = document.createElement('div');
+      dong.className = 'step';
+      dong.innerHTML = `
+        <span class="step-label"></span>
+        <math-field placeholder="\\text{Viết một bước biến đổi}"></math-field>
+        <button class="xoa" title="Xóa bước này" aria-label="Xóa bước này">✕</button>`;
+
+      const khung = document.getElementById('cac-buoc');
+      if (sauDong && sauDong.nextSibling) khung.insertBefore(dong, sauDong.nextSibling);
+      else khung.appendChild(dong);
+
+      const o = dong.querySelector('math-field');
+      o.value = noiDung;
+      // Giữ phím tắt sẵn có của MathLive (sin, cos, pi, alpha, sqrt, ...) và thêm phím tắt tiếng Việt
+      customElements.whenDefined('math-field').then(() => {
+        o.inlineShortcuts = { ...o.inlineShortcuts, ...PHIM_TAT };
+      });
+      o.addEventListener('focusin', () => (oDangGo = o));
+
+      // Enter: xuống bước mới. Backspace ở ô trống: xóa bước, lùi lên bước trên
+      o.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          themBuoc(dong);
+        } else if (e.key === 'Backspace' && o.value === '' && khung.children.length > 1) {
+          e.preventDefault();
+          const truoc = dong.previousElementSibling || dong.nextElementSibling;
+          dong.remove();
+          danhSoLai();
+          truoc.querySelector('math-field').focus();
+        }
+      }, { capture: true });
+
+      dong.querySelector('.xoa').addEventListener('click', () => {
+        if (khung.children.length === 1) { o.value = ''; o.focus(); return; }
+        dong.remove();
+        danhSoLai();
+      });
+
+      danhSoLai();
+      o.focus();                                              // chuyển con trỏ sang ô mới ngay
+      setTimeout(() => { if (document.activeElement !== o && !o.contains(document.activeElement)) o.focus(); }, 0);
+      return o;
+    }
+
+    function lamMoiOGiai() {
+      document.getElementById('cac-buoc').innerHTML = '';
+      thongBao('thong-bao', '');
+      themBuoc();
+    }
+
+    function hienNhom(tenNhom) {
+      document.querySelectorAll('#nhom-tab button').forEach(b => b.classList.toggle('active', b.textContent === tenNhom));
+      const thanh = document.getElementById('thanh-ky-hieu');
+      thanh.innerHTML = '';
+      NHOM_KY_HIEU[tenNhom].forEach(([ten, latex, hinhNut]) => {
+        const nut = document.createElement('button');
+        nut.type = 'button';
+        nut.title = ten;
+        // Vẽ hình ký hiệu trên nút bằng KaTeX (ô trống thay bằng chữ a, b cho dễ hiểu)
+        const mau = hinhNut || latex.replace(/#@|#0/g, 'a').replace(/#\?/g, 'b');
+        nut.innerHTML = latexThanhHTML(mau);
+        // mousedown + preventDefault: giữ con trỏ trong ô đang gõ
+        nut.addEventListener('mousedown', (e) => e.preventDefault());
+        nut.addEventListener('click', () => {
+          const o = oDangGo || document.querySelector('#cac-buoc math-field');
+          if (!o) return;
+          o.focus();
+          o.insert(latex);
+        });
+        thanh.appendChild(nut);
+      });
+    }
+
+    function taoThanhKyHieu() {
+      const hangTab = document.getElementById('nhom-tab');
+      Object.keys(NHOM_KY_HIEU).forEach(tenNhom => {
+        const nut = document.createElement('button');
+        nut.type = 'button';
+        nut.textContent = tenNhom;
+        nut.addEventListener('click', () => hienNhom(tenNhom));
+        hangTab.appendChild(nut);
+      });
+      hienNhom('Cơ bản');
+    }
+
+    // ---------- Hình vẽ ----------
+    let henGio = null;
+    function capNhatHinh() {
+      const lenh = document.getElementById('lenh-ve').value;
+      const kq = VeHinh.ve(lenh);
+      document.getElementById('xem-truoc').innerHTML = kq.svg || 'Hình sẽ hiện ở đây khi bạn gõ lệnh';
+      document.getElementById('loi-ve').textContent = kq.loi.join('\n');
+      return kq;
+    }
+
+    function taoKhungHinh() {
+      const o = document.getElementById('lenh-ve');
+      o.addEventListener('input', () => { clearTimeout(henGio); henGio = setTimeout(capNhatHinh, 250); });
+
+      const viDu = document.getElementById('vi-du');
+      Object.entries(VeHinh.VI_DU).forEach(([ten, lenh]) => {
+        const nut = document.createElement('button');
+        nut.type = 'button';
+        nut.textContent = ten;
+        nut.addEventListener('click', () => { o.value = lenh; capNhatHinh(); });
+        viDu.appendChild(nut);
+      });
+
+      document.getElementById('bang-lenh').innerHTML = VeHinh.HUONG_DAN
+        .map(([lenh, y]) => `<tr><td><code>${anToan(lenh)}</code></td><td>${anToan(y)}</td></tr>`).join('');
+    }
+
+    function xoaHinh() {
+      document.getElementById('lenh-ve').value = '';
+      capNhatHinh();
+      document.getElementById('khung-hinh').open = false;
+    }
+
+    // ---------- Nộp bài ----------
+    async function nopBai() {
+      const cacBuoc = [...document.querySelectorAll('#cac-buoc math-field')]
+        .map(o => o.value.trim())
+        .filter(latex => latex !== '');
+
+      if (cacBuoc.length === 0) {
+        return thongBao('thong-bao', 'Bạn chưa viết bước nào.', 'loi');
+      }
+      // MathLive ghi ô trống chưa điền thành \placeholder{}
+      const buocThieu = cacBuoc.findIndex(latex => latex.includes('\\placeholder'));
+      if (buocThieu !== -1) {
+        return thongBao('thong-bao', `Bước ${buocThieu + 1} còn ô trống chưa điền.`, 'loi');
+      }
+
+      const lenhVe = document.getElementById('lenh-ve').value.trim();
+      if (lenhVe && capNhatHinh().loi.length) {
+        return thongBao('thong-bao', 'Hình vẽ còn lỗi, hãy sửa các dòng báo đỏ trong khung Hình vẽ.', 'loi');
+      }
+
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) {
+        const o = document.getElementById('thong-bao');
+        o.className = 'msg tin';
+        o.hidden = false;
+        o.innerHTML = 'Bạn cần <a href="dang-nhap.html">đăng nhập</a> để nộp bài. Lời giải đang viết sẽ mất nếu rời trang, hãy đăng nhập trước khi làm nhé.';
+        return;
+      }
+
+      const nut = document.getElementById('nut-nop');
+      nut.disabled = true;
+      nut.textContent = 'Đang nộp…';
+      const baiNop = { problem_id: deDangChon.id, cac_buoc: cacBuoc };
+      if (lenhVe) baiNop.hinh_ve = lenhVe;   // chỉ gửi khi có vẽ hình
+      const { data: moi, error } = await db.from('submissions').insert(baiNop).select('id').single();
+      nut.disabled = false;
+      nut.textContent = 'Nộp bài';
+
+      if (error) return thongBao('thong-bao', dichLoi(error), 'loi');
+
+      lamMoiOGiai();
+      xoaHinh();
+      thongBao('thong-bao', `⏳ Đã nộp ${cacBuoc.length} bước, đang chấm bài…`, 'tin');
+      await taiBaiDaNop();
+      await chamBai(moi.id);
+    }
+
+    // Gửi bài lên máy chủ để chấm, rồi hiện kết quả
+    async function chamBai(id) {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) return;
+      try {
+        // Gọi hàm cham-bai trên Supabase, tự gửi kèm phiên đăng nhập
+        const { data: kq, error } = await db.functions.invoke('cham-bai', { body: { id } });
+        if (error) {
+          let chiTiet = error.message;
+          try { const j = await error.context.json(); if (j && j.loi) chiTiet = j.loi; } catch (_) { /* giữ thông báo gốc */ }
+          throw new Error(chiTiet);
+        }
+        if (kq.diem === null || kq.diem === undefined) {
+          thongBao('thong-bao', '📝 ' + (kq.nhan_xet_chung || 'Bài đã được lưu, chưa có điểm.'), 'tin');
+        } else {
+          thongBao('thong-bao', `${kq.diem >= 8 ? '🎉' : kq.diem >= 5 ? '👍' : '💪'} Điểm của em: ${String(kq.diem).replace('.', ',')}/10. Xem nhận xét từng bước bên dưới.`, kq.diem >= 5 ? 'ok' : 'tin');
+        }
+      } catch (e) {
+        thongBao('thong-bao', 'Bài đã nộp nhưng chưa chấm được: ' + e.message + '. Em có thể bấm "Chấm ngay" ở bài đã nộp để thử lại.', 'loi');
+      }
+      await taiBaiDaNop();
+    }
+
+    async function taiBaiDaNop() {
+      const khung = document.getElementById('khung-da-nop');
+      const { data: { session } } = await db.auth.getSession();
+      if (!session || !deDangChon) { khung.hidden = true; return; }
+
+      const { data, error } = await db
+        .from('submissions')
+        .select('id, cac_buoc, hinh_ve, diem, nhan_xet, created_at')
+        .eq('problem_id', deDangChon.id)
+        .order('created_at', { ascending: false });
+
+      if (error || !data || data.length === 0) { khung.hidden = true; return; }
+
+      const DAU = { dung: '✓', sai: '✗', thieu: '!', chua_cham: '•' };
+      document.getElementById('ds-da-nop').innerHTML = data.map(bai => {
+        const nx = bai.nhan_xet || null;
+        const diem = bai.diem === null || bai.diem === undefined ? null : String(bai.diem).replace('.', ',');
+        const nhan = !nx ? '⏳ Chờ chấm' : diem === null ? '📝 Chờ thầy cô chấm' : `Điểm: ${diem}/10`;
+        const buoc = (bai.cac_buoc || []).map((b, i) => {
+          const tt = nx?.cac_buoc?.[i] || {};
+          const lop = tt.trang_thai || '';
+          return `<li class="${lop}"><span class="dau">${DAU[lop] || ''}</span>${latexThanhHTML(String(b))}` +
+            (tt.nhan_xet ? `<span class="nx-buoc">${anToan(tt.nhan_xet)}</span>` : '') + '</li>';
+        }).join('');
+        const chung = nx ? `<div class="nx-chung">
+            ${nx.nhan_xet_chung ? `<p>💬 ${anToan(nx.nhan_xet_chung)}</p>` : ''}
+            ${nx.goi_y ? `<p>💡 <b>Gợi ý:</b> ${anToan(nx.goi_y)}</p>` : ''}
+          </div>
+          ${nx.ghi_chu ? `<p class="ghi-chu">${anToan(nx.ghi_chu)}</p>` : ''}` : `<button class="nut-cham" data-id="${bai.id}">Chấm ngay</button>`;
+        return `
+        <div class="nop">
+          <div class="nop-head">
+            <span>${new Date(bai.created_at).toLocaleString('vi-VN')}</span>
+            <b class="diem">${nhan}</b>
+          </div>
+          <ol style="list-style:none;padding-left:0">${buoc}</ol>
+          ${bai.hinh_ve ? `<div class="nop-hinh">${VeHinh.ve(bai.hinh_ve).svg}</div>` : ''}
+          ${chung}
+        </div>`;
+      }).join('');
+      document.querySelectorAll('#ds-da-nop .nut-cham').forEach(n => n.addEventListener('click', () => {
+        n.disabled = true; n.textContent = 'Đang chấm…';
+        chamBai(Number(n.dataset.id));
+      }));
+      khung.hidden = false;
+    }
+
+    // ---------- Hiển thị đề ----------
+    function hienDe(de) {
+      deDangChon = de;
+      const the = document.getElementById('the-de');
+      the.innerHTML = `
+        <div class="tags">
+          <span class="tag">Lớp ${de.khoi_lop}</span>
+          <span class="tag pink">${anToan(de.chu_de)}</span>
+          <span class="tag yellow">${TEN_DO_KHO[de.do_kho] || ''}</span>
+        </div>
+        <p class="problem">${anToan(de.de_bai)}</p>`;
+      veCongThuc(the);
+      document.querySelectorAll('.item').forEach(el =>
+        el.classList.toggle('active', Number(el.dataset.id) === de.id));
+      document.getElementById('khung-loi-giai').hidden = false;
+      lamMoiOGiai();
+      xoaHinh();
+      taiBaiDaNop();
+    }
+
+    function baoLoiDe(noiDung) {
+      document.getElementById('the-de').innerHTML = `<div class="msg loi">⚠️ ${anToan(noiDung)}</div>`;
+    }
+
+    // ---------- Khởi động trang ----------
+    window.addEventListener('DOMContentLoaded', async () => {
+      const ngay = homNay();
+      document.getElementById('ngay').textContent = 'Ngày ' + dinhDangNgay(ngay);
+      taoThanhKyHieu();
+      taoKhungHinh();
+      customElements.whenDefined('math-field').then(caiBanPhimAo);
+      document.getElementById('nut-them').addEventListener('click', () => {
+        const cuoi = document.querySelector('#cac-buoc .step:last-child');
+        themBuoc(cuoi);
+      });
+      document.getElementById('nut-nop').addEventListener('click', nopBai);
+
+      // Đổi chữ "Đăng nhập" thành "Tài khoản" nếu đã đăng nhập
+      const { data: { session } } = await db.auth.getSession();
+      if (session) {
+        const link = document.getElementById('link-tai-khoan');
+        link.textContent = 'Tài khoản';
+        link.href = 'tai-khoan.html';
+      }
+
+      const { data: dsDe, error } = await db
+        .from('problems')
+        .select('id, khoi_lop, chu_de, de_bai, do_kho, ngay_dang')
+        .order('ngay_dang', { ascending: true });
+
+      if (error) return baoLoiDe(dichLoi(error));
+      if (!dsDe || dsDe.length === 0) return baoLoiDe('Chưa có đề nào trong bảng problems.');
+
+      const danhSach = document.getElementById('danh-sach');
+      danhSach.innerHTML = dsDe.map(de => `
+        <div class="item" data-id="${de.id}">
+          <small>${dinhDangNgay(de.ngay_dang)} · Lớp ${de.khoi_lop} · ${anToan(de.chu_de)}</small>
+          <span>${anToan(de.de_bai)}</span>
+        </div>`).join('');
+      veCongThuc(danhSach);
+      danhSach.querySelectorAll('.item').forEach(el => el.addEventListener('click', () => {
+        hienDe(dsDe.find(de => de.id === Number(el.dataset.id)));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }));
+
+      // Mở đúng đề khi đi từ trang Tiến độ (bai-hom-nay.html?de=3)
+      const deChon = Number(new URLSearchParams(location.search).get('de'));
+      const deHomNay =
+        dsDe.find(de => de.id === deChon) ||
+        dsDe.find(de => de.ngay_dang === ngay) ||
+        [...dsDe].reverse().find(de => de.ngay_dang && de.ngay_dang < ngay) ||
+        dsDe[0];
+      hienDe(deHomNay);
+    });
+  </script>
+</body>
+</html>

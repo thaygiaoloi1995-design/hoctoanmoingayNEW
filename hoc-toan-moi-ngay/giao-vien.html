@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lớp của tôi · Học toán mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="css/ung-dung.css">
+  <style>
+    .lop-the { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; border: 2px solid transparent; cursor: pointer; }
+    .lop-the.chon { border-color: var(--main); }
+    .lop-the .ten { flex: 1; min-width: 160px; }
+    .ma { font: 800 1.4rem ui-monospace, Consolas, monospace; letter-spacing: 3px; color: var(--main-dark); background: var(--tint); padding: 4px 12px; border-radius: 10px; }
+    .chi-tiet-giao { background: var(--tint); }
+    .chi-tiet-giao td { font-size: .85rem; }
+    .xoa-2-buoc[data-cho="1"] { background: #B42318; color: #fff; border-color: #B42318; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>🏫 Lớp của tôi</h1>
+    <p class="sub">Tạo lớp, gửi mã mời cho học sinh, giao bài và theo dõi kết quả cả lớp.</p>
+
+    <!-- CHƯA PHẢI GIÁO VIÊN -->
+    <section class="card" id="khong-phai-gv" hidden>
+      <h2>Tài khoản này chưa có quyền giáo viên</h2>
+      <p>Quản trị viên mở Supabase → <b>Table Editor</b> → bảng <b>profiles</b>, tìm dòng có họ tên của bạn và đổi cột <code>vai_tro</code> thành <code>giao_vien</code>. Sau đó tải lại trang này.</p>
+    </section>
+
+    <div id="khu-gv" hidden>
+      <!-- TẠO LỚP -->
+      <section class="card">
+        <h2>➕ Tạo lớp mới</h2>
+        <div class="hang">
+          <div><label for="ten-lop">Tên lớp</label><input id="ten-lop" placeholder="Ví dụ: Toán 9A1 – Thứ 3, 5" maxlength="100"></div>
+          <button class="btn btn-primary" id="nut-tao-lop">Tạo lớp</button>
+        </div>
+        <p class="msg" id="tb-lop" hidden></p>
+      </section>
+
+      <div id="ds-lop"></div>
+
+      <!-- CHI TIẾT MỘT LỚP -->
+      <div id="chi-tiet" hidden>
+        <section class="card">
+          <h2 id="ct-ten"></h2>
+          <p>Mã mời: <span class="ma" id="ct-ma"></span> <button class="btn btn-ghost btn-nho" id="nut-chep-ma">Chép mã</button></p>
+          <p class="hint" style="margin-top:8px">Gửi mã này cho học sinh. Học sinh đăng nhập → trang <b>Tiến độ</b> → ô <b>Vào lớp bằng mã</b>.</p>
+        </section>
+
+        <section class="card">
+          <h2>📌 Giao bài cho lớp</h2>
+          <div class="hang">
+            <div style="flex:0 0 150px"><label for="loai-giao">Loại</label>
+              <select id="loai-giao"><option value="bai">Bài lẻ</option><option value="de_thi">Đề thi</option></select></div>
+            <div style="flex:3"><label for="chon-giao">Chọn bài</label><select id="chon-giao"></select></div>
+          </div>
+          <div class="hang" style="margin-top:10px">
+            <div style="flex:0 0 180px"><label for="han-nop">Hạn nộp (không bắt buộc)</label><input type="date" id="han-nop"></div>
+            <div style="flex:2"><label for="ghi-chu">Lời dặn (không bắt buộc)</label><input id="ghi-chu" maxlength="500" placeholder="Ví dụ: Trình bày đủ các bước"></div>
+            <button class="btn btn-primary" id="nut-giao">Giao bài</button>
+          </div>
+          <p class="msg" id="tb-giao" hidden></p>
+        </section>
+
+        <section class="card">
+          <h2>📋 Bài đã giao</h2>
+          <div class="cuon-ngang" id="ds-giao"></div>
+        </section>
+
+        <section class="card">
+          <h2>👩‍🎓 Học sinh trong lớp</h2>
+          <div class="cuon-ngang" id="ds-hs"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script src="js/tien-ich.js"></script>
+  <script>
+    let phien = null, dsLop = [], lopChon = null;
+    let dsDe = [], dsDeThi = [], dsCauThi = [];
+
+    // Đổi LaTeX thành chữ thường để hiện trong ô chọn: \sqrt{50} -> √50, \frac{2}{3} -> 2/3, x^2 -> x²
+    const chuThuong = (latex) => String(latex || '').replace(/\$/g, '')
+      .replace(/\\sqrt\{([^}]*)\}/g, '√$1').replace(/\\d?frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2')
+      .replace(/\^\{?2\}?/g, '²').replace(/\^\{?3\}?/g, '³')
+      .replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+
+    // Nút xóa 2 bước: bấm lần 1 hỏi lại, lần 2 mới xóa
+    function nutXoa2Buoc(nut, viec) {
+      nut.addEventListener('click', async () => {
+        if (nut.dataset.cho !== '1') { nut.dataset.cho = '1'; nut.dataset.chu = nut.textContent; nut.textContent = 'Chắc chắn?'; setTimeout(() => { nut.dataset.cho = ''; nut.textContent = nut.dataset.chu; }, 4000); return; }
+        nut.disabled = true;
+        await viec();
+      });
+    }
+
+    // ---------- Danh sách lớp ----------
+    async function taiDsLop() {
+      const { data: lop } = await db.from('lop').select('id, ten, ma_moi, created_at').eq('giao_vien_id', phien.user.id).order('created_at');
+      dsLop = lop || [];
+      const { data: tv } = dsLop.length ? await db.from('lop_hoc_sinh').select('lop_id, hoc_sinh_id').in('lop_id', dsLop.map(l => l.id)) : { data: [] };
+      const khung = document.getElementById('ds-lop');
+      if (!dsLop.length) { khung.innerHTML = '<div class="card trong">Chưa có lớp nào. Tạo lớp đầu tiên ở trên nhé.</div>'; return; }
+      khung.innerHTML = dsLop.map(l => `
+        <div class="card lop-the ${lopChon && lopChon.id === l.id ? 'chon' : ''}" data-id="${l.id}">
+          <div class="ten"><h2 style="margin:0">${anToan(l.ten)}</h2><span class="hint">${(tv || []).filter(x => x.lop_id === l.id).length} học sinh</span></div>
+          <span class="ma">${anToan(l.ma_moi)}</span>
+          <button class="btn btn-ghost btn-nho" data-mo="${l.id}">Xem lớp</button>
+          <button class="btn btn-do btn-nho xoa-2-buoc" data-xoa="${l.id}">Xóa lớp</button>
+        </div>`).join('');
+      khung.querySelectorAll('[data-mo]').forEach(n => n.addEventListener('click', (e) => { e.stopPropagation(); moLop(Number(n.dataset.mo)); }));
+      khung.querySelectorAll('.lop-the').forEach(n => n.addEventListener('click', () => moLop(Number(n.dataset.id))));
+      khung.querySelectorAll('[data-xoa]').forEach(n => {
+        n.addEventListener('click', (e) => e.stopPropagation(), true);
+        nutXoa2Buoc(n, async () => {
+          const { error } = await db.from('lop').delete().eq('id', Number(n.dataset.xoa));
+          if (error) return thongBao('tb-lop', dichLoi(error), 'loi');
+          if (lopChon && lopChon.id === Number(n.dataset.xoa)) { lopChon = null; document.getElementById('chi-tiet').hidden = true; }
+          taiDsLop();
+        });
+      });
+    }
+
+    async function taoLop() {
+      const ten = document.getElementById('ten-lop').value.trim();
+      if (!ten) return thongBao('tb-lop', 'Nhập tên lớp trước nhé.', 'loi');
+      const { data, error } = await db.from('lop').insert({ ten }).select('id, ten, ma_moi').single();
+      if (error) return thongBao('tb-lop', dichLoi(error), 'loi');
+      document.getElementById('ten-lop').value = '';
+      thongBao('tb-lop', `✅ Đã tạo lớp "${data.ten}". Mã mời: ${data.ma_moi}`, 'ok');
+      await taiDsLop();
+      moLop(data.id);
+    }
+
+    // ---------- Chi tiết một lớp ----------
+    async function moLop(id) {
+      lopChon = dsLop.find(l => l.id === id);
+      if (!lopChon) return;
+      document.querySelectorAll('.lop-the').forEach(n => n.classList.toggle('chon', Number(n.dataset.id) === id));
+      document.getElementById('chi-tiet').hidden = false;
+      document.getElementById('ct-ten').textContent = '📖 ' + lopChon.ten;
+      document.getElementById('ct-ma').textContent = lopChon.ma_moi;
+      thongBao('tb-giao', '');
+      await taiBaoCao();
+      document.getElementById('chi-tiet').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function taiBaoCao() {
+      const lopId = lopChon.id;
+      const [{ data: tv }, { data: giao }] = await Promise.all([
+        db.from('lop_hoc_sinh').select('hoc_sinh_id, tham_gia_luc').eq('lop_id', lopId),
+        db.from('giao_bai').select('id, problem_id, de_thi_id, han_nop, ghi_chu, created_at').eq('lop_id', lopId).order('created_at', { ascending: false })
+      ]);
+      const idHs = (tv || []).map(x => x.hoc_sinh_id);
+      const [{ data: hs }, { data: bai }, { data: luot }] = idHs.length ? await Promise.all([
+        db.from('profiles').select('id, ho_ten').in('id', idHs),
+        db.from('submissions').select('id, user_id, problem_id, diem, created_at, luot_thi_id').in('user_id', idHs).order('created_at', { ascending: false }),
+        db.from('luot_thi').select('id, user_id, de_thi_id, bat_dau, nop_luc').in('user_id', idHs)
+      ]) : [{ data: [] }, { data: [] }, { data: [] }];
+      const dsHs = (hs || []).sort((a, b) => (a.ho_ten || '').localeCompare(b.ho_ten || '', 'vi'));
+      const dsBai = bai || [], dsLuot = luot || [];
+      const tenHs = (id) => anToan(dsHs.find(h => h.id === id)?.ho_ten || '(chưa có tên)');
+
+      // Điểm một lượt thi = trung bình có hệ số, câu bỏ trống = 0
+      const diemLuot = (l) => {
+        const cau = dsCauThi.filter(c => c.de_thi_id === l.de_thi_id);
+        let tu = 0, mau = 0;
+        cau.forEach(c => { const b = dsBai.find(x => x.luot_thi_id === l.id && x.problem_id === c.problem_id); mau += Number(c.he_so); tu += (b && b.diem !== null ? Number(b.diem) : 0) * Number(c.he_so); });
+        return mau ? tu / mau : null;
+      };
+
+      // Kết quả của từng học sinh với một bài đã giao
+      const ketQuaGiao = (g, hsId) => {
+        if (g.problem_id) {
+          const b = dsBai.find(x => x.user_id === hsId && x.problem_id === g.problem_id && !x.luot_thi_id && x.created_at >= g.created_at);
+          return b ? { lam: true, diem: b.diem, luc: b.created_at } : { lam: false };
+        }
+        const l = dsLuot.filter(x => x.user_id === hsId && x.de_thi_id === g.de_thi_id && x.nop_luc && x.bat_dau >= g.created_at)
+          .sort((a, b) => b.bat_dau.localeCompare(a.bat_dau))[0];
+        return l ? { lam: true, diem: diemLuot(l), luc: l.nop_luc } : { lam: false };
+      };
+
+      // --- Bảng bài đã giao ---
+      const khungGiao = document.getElementById('ds-giao');
+      if (!giao || !giao.length) khungGiao.innerHTML = '<p class="trong">Chưa giao bài nào.</p>';
+      else {
+        khungGiao.innerHTML = `<table class="bang"><tr><th>Bài</th><th>Hạn</th><th>Đã làm</th><th>Điểm TB</th><th></th></tr>
+          ${giao.map(g => {
+            const kq = idHs.map(id => ketQuaGiao(g, id));
+            const daLam = kq.filter(k => k.lam);
+            const coDiem = daLam.filter(k => k.diem !== null && k.diem !== undefined);
+            const tb = coDiem.length ? coDiem.reduce((t, k) => t + Number(k.diem), 0) / coDiem.length : null;
+            const noiDung = g.problem_id
+              ? '📝 ' + anToan((dsDe.find(p => p.id === g.problem_id) || {}).de_bai || '')
+              : '⏱️ ' + anToan((dsDeThi.find(d => d.id === g.de_thi_id) || {}).ten || '');
+            const chiTiet = idHs.map((id, i) => `<tr><td>${tenHs(id)}</td><td colspan="4">${kq[i].lam
+                ? `<span class="tag ${kq[i].diem >= 5 ? 'xanh' : 'do'}">${diemDep(kq[i].diem)}</span> <span class="hint">nộp ${new Date(kq[i].luc).toLocaleString('vi-VN')}</span>`
+                : '<span class="tag xam">Chưa làm</span>'}</td></tr>`).join('');
+            return `<tr><td>${noiDung}${g.ghi_chu ? `<div class="hint">${anToan(g.ghi_chu)}</div>` : ''}</td>
+              <td>${g.han_nop ? dinhDangNgay(g.han_nop) : '—'}</td>
+              <td><b>${daLam.length}/${idHs.length}</b></td><td>${diemDep(tb)}</td>
+              <td style="white-space:nowrap"><button class="btn btn-ghost btn-nho" data-xem-giao="${g.id}">Chi tiết</button>
+                <button class="btn btn-do btn-nho xoa-2-buoc" data-xoa-giao="${g.id}">Xóa</button></td></tr>
+              <tbody class="chi-tiet-giao" id="ct-giao-${g.id}" hidden>${chiTiet || '<tr><td colspan="5" class="hint">Lớp chưa có học sinh.</td></tr>'}</tbody>`;
+          }).join('')}</table>`;
+        veCongThuc(khungGiao);
+        khungGiao.querySelectorAll('[data-xem-giao]').forEach(n => n.addEventListener('click', () => {
+          const t = document.getElementById('ct-giao-' + n.dataset.xemGiao); t.hidden = !t.hidden;
+        }));
+        khungGiao.querySelectorAll('[data-xoa-giao]').forEach(n => nutXoa2Buoc(n, async () => {
+          const { error } = await db.from('giao_bai').delete().eq('id', Number(n.dataset.xoaGiao));
+          if (error) return thongBao('tb-giao', dichLoi(error), 'loi');
+          taiBaoCao();
+        }));
+      }
+
+      // --- Bảng học sinh ---
+      const khungHs = document.getElementById('ds-hs');
+      if (!dsHs.length) { khungHs.innerHTML = `<p class="trong">Chưa có học sinh. Gửi mã <b>${anToan(lopChon.ma_moi)}</b> cho học sinh để các em vào lớp.</p>`; return; }
+      const bayNgay = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+      khungHs.innerHTML = `<table class="bang"><tr><th>Học sinh</th><th>🔥 Chuỗi ngày</th><th>Bài 7 ngày qua</th><th>Điểm TB</th><th>Lần học gần nhất</th><th></th></tr>
+        ${dsHs.map(h => {
+          const cua = dsBai.filter(b => b.user_id === h.id);
+          const coDiem = cua.filter(b => b.diem !== null && b.diem !== undefined);
+          const tb = coDiem.length ? coDiem.reduce((t, b) => t + Number(b.diem), 0) / coDiem.length : null;
+          return `<tr><td><b>${anToan(h.ho_ten || '(chưa có tên)')}</b></td>
+            <td>${chuoiNgayHoc(cua.map(b => b.created_at))}</td>
+            <td>${cua.filter(b => b.created_at >= bayNgay).length}</td>
+            <td><span class="tag ${tb === null ? 'xam' : tb >= 8 ? 'xanh' : tb >= 5 ? 'vang' : 'do'}">${diemDep(tb)}</span></td>
+            <td>${cua[0] ? dinhDangNgay(ngayVN(cua[0].created_at)) : '—'}</td>
+            <td><button class="btn btn-do btn-nho xoa-2-buoc" data-xoa-hs="${h.id}">Xóa khỏi lớp</button></td></tr>`;
+        }).join('')}</table>`;
+      khungHs.querySelectorAll('[data-xoa-hs]').forEach(n => nutXoa2Buoc(n, async () => {
+        const { error } = await db.from('lop_hoc_sinh').delete().eq('lop_id', lopId).eq('hoc_sinh_id', n.dataset.xoaHs);
+        if (error) return thongBao('tb-giao', dichLoi(error), 'loi');
+        taiBaoCao(); taiDsLop();
+      }));
+    }
+
+    // ---------- Giao bài ----------
+    function veChonGiao() {
+      const loai = document.getElementById('loai-giao').value;
+      const o = document.getElementById('chon-giao');
+      o.innerHTML = loai === 'bai'
+        ? dsDe.map(p => `<option value="${p.id}">Lớp ${p.khoi_lop} · ${anToan(p.chu_de)} · ${anToan(chuThuong(p.de_bai).slice(0, 70))}</option>`).join('')
+        : dsDeThi.map(d => `<option value="${d.id}">${anToan(d.ten)} (${d.thoi_gian_phut} phút)</option>`).join('');
+      if (!o.innerHTML) o.innerHTML = '<option value="">(chưa có)</option>';
+    }
+
+    async function giaoBai() {
+      const loai = document.getElementById('loai-giao').value;
+      const id = Number(document.getElementById('chon-giao').value);
+      if (!id) return thongBao('tb-giao', 'Chưa chọn bài.', 'loi');
+      const dong = { lop_id: lopChon.id, han_nop: document.getElementById('han-nop').value || null, ghi_chu: document.getElementById('ghi-chu').value.trim() || null };
+      if (loai === 'bai') dong.problem_id = id; else dong.de_thi_id = id;
+      const { error } = await db.from('giao_bai').insert(dong);
+      if (error) return thongBao('tb-giao', dichLoi(error), 'loi');
+      document.getElementById('ghi-chu').value = '';
+      thongBao('tb-giao', '✅ Đã giao bài. Học sinh sẽ thấy bài ở trang Tiến độ.', 'ok');
+      taiBaoCao();
+    }
+
+    // ---------- Khởi động ----------
+    window.addEventListener('DOMContentLoaded', async () => {
+      phien = await canDangNhap();
+      if (!phien) return;
+      const hoSo = await layHoSo(phien);
+      const laGv = hoSo.vai_tro === 'giao_vien';
+      await veThanhMenu(laGv);
+      if (!laGv) { document.getElementById('khong-phai-gv').hidden = false; return; }
+      document.getElementById('khu-gv').hidden = false;
+
+      const [{ data: de }, { data: deThi }, { data: cau }] = await Promise.all([
+        db.from('problems').select('id, khoi_lop, chu_de, de_bai').order('khoi_lop'),
+        db.from('de_thi').select('id, ten, thoi_gian_phut').order('id'),
+        db.from('de_thi_cau').select('de_thi_id, problem_id, he_so')
+      ]);
+      dsDe = de || []; dsDeThi = deThi || []; dsCauThi = cau || [];
+      veChonGiao();
+      document.getElementById('loai-giao').addEventListener('change', veChonGiao);
+      document.getElementById('nut-giao').addEventListener('click', giaoBai);
+      document.getElementById('nut-tao-lop').addEventListener('click', taoLop);
+      document.getElementById('nut-chep-ma').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(lopChon.ma_moi); thongBao('tb-giao', '📋 Đã chép mã ' + lopChon.ma_moi, 'ok'); }
+        catch (_) { thongBao('tb-giao', 'Không chép tự động được, bạn bôi đen mã rồi Ctrl+C nhé.', 'tin'); }
+      });
+      await taiDsLop();
+      if (dsLop.length === 1) moLop(dsLop[0].id);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tiến độ học tập · Học toán mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="css/ung-dung.css">
+  <style>
+    .lua { font-size: 1.6rem; }
+    .chu-de { display: grid; grid-template-columns: 160px 1fr 70px; gap: 12px; align-items: center; margin: 10px 0; font-size: .92rem; }
+    .lich { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; margin-top: 10px; }
+    .lich div { aspect-ratio: 1; border-radius: 6px; background: #F6E9DE; }
+    .lich div.co { background: var(--main); }
+    .lich div.nay { outline: 2px solid var(--main-dark); outline-offset: 1px; }
+    .bai-sai { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .bai-sai .de { flex: 1; min-width: 220px; }
+    .giao { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .giao .noi-dung { flex: 1; min-width: 220px; }
+    @media (max-width: 560px) { .chu-de { grid-template-columns: 1fr 60px; } .chu-de .thanh { grid-column: 1 / -1; order: 3; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>📈 Tiến độ học tập</h1>
+    <p class="sub" id="chao"></p>
+
+    <!-- SỐ LIỆU NHANH -->
+    <section class="grid" style="margin-bottom:20px">
+      <div class="so-lieu"><small>Chuỗi ngày học</small><b><span class="lua">🔥</span> <span id="chuoi">0</span></b> ngày</div>
+      <div class="so-lieu"><small>Bài đã nộp</small><b id="tong-bai">0</b></div>
+      <div class="so-lieu"><small>Điểm trung bình</small><b id="diem-tb">—</b></div>
+      <div class="so-lieu"><small>Bài đạt từ 8 điểm</small><b id="bai-gioi">0</b></div>
+    </section>
+
+    <!-- 14 NGÀY GẦN ĐÂY -->
+    <section class="card">
+      <h2>🗓️ 14 ngày gần đây</h2>
+      <p class="hint">Ô màu cam là ngày em có nộp bài. Ô có viền là hôm nay.</p>
+      <div class="lich" id="lich"></div>
+    </section>
+
+    <!-- BÀI ĐƯỢC GIAO VÀ LỚP -->
+    <section class="card">
+      <h2>📌 Bài thầy cô giao</h2>
+      <div id="ds-giao"><p class="trong">Đang tải…</p></div>
+      <h3 style="margin-top:18px">🏫 Lớp của em</h3>
+      <div id="ds-lop" class="hint"></div>
+      <div class="hang" style="margin-top:10px">
+        <div><label for="ma-lop">Vào lớp bằng mã thầy cô gửi</label><input id="ma-lop" placeholder="Ví dụ: 7F3A2C" maxlength="10" autocomplete="off"></div>
+        <button class="btn btn-ghost" id="nut-vao-lop">Vào lớp</button>
+      </div>
+      <p class="msg" id="tb-lop" hidden></p>
+    </section>
+
+    <!-- ĐIỂM THEO CHỦ ĐỀ -->
+    <section class="card">
+      <h2>📊 Điểm theo chủ đề</h2>
+      <div id="theo-chu-de"><p class="trong">Chưa có bài nào được chấm.</p></div>
+    </section>
+
+    <!-- BÀI LÀM SAI -->
+    <section class="card">
+      <h2>🔁 Bài cần làm lại</h2>
+      <p class="hint">Các đề mà lần làm gần nhất của em dưới 5 điểm. Làm lại là cách tiến bộ nhanh nhất!</p>
+      <div id="bai-sai"><p class="trong">Không có bài nào cần làm lại. Tuyệt vời! 🎉</p></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script src="js/tien-ich.js"></script>
+  <script>
+    let phien = null;
+
+    async function taiTienDo() {
+      // Bài làm của em. Lọc theo user_id vì tài khoản giáo viên còn thấy cả bài của học sinh lớp mình
+      const { data: bai, error } = await db.from('submissions')
+        .select('id, problem_id, diem, nhan_xet, created_at, luot_thi_id')
+        .eq('user_id', phien.user.id).order('created_at', { ascending: false });
+      if (error) return;
+      const dsBai = bai || [];
+      const idDe = [...new Set(dsBai.map(b => b.problem_id))];
+      const { data: de } = idDe.length
+        ? await db.from('problems').select('id, de_bai, chu_de, khoi_lop').in('id', idDe)
+        : { data: [] };
+      const timDe = (id) => (de || []).find(p => p.id === id) || { de_bai: '', chu_de: 'Khác' };
+
+      // Số liệu nhanh
+      const daCham = dsBai.filter(b => b.diem !== null && b.diem !== undefined);
+      document.getElementById('chuoi').textContent = chuoiNgayHoc(dsBai.map(b => b.created_at));
+      document.getElementById('tong-bai').textContent = dsBai.length;
+      document.getElementById('diem-tb').textContent = daCham.length ? diemDep(daCham.reduce((t, b) => t + Number(b.diem), 0) / daCham.length) : '—';
+      document.getElementById('bai-gioi').textContent = daCham.filter(b => b.diem >= 8).length;
+
+      // Lịch 14 ngày
+      const ngayCo = new Set(dsBai.map(b => ngayVN(b.created_at)));
+      const homNay = ngayVN(Date.now());
+      let o = '';
+      for (let k = 13; k >= 0; k--) {
+        const n = ngayVN(Date.now() - k * 24 * 3600 * 1000);
+        o += `<div class="${ngayCo.has(n) ? 'co' : ''} ${n === homNay ? 'nay' : ''}" title="${dinhDangNgay(n)}"></div>`;
+      }
+      document.getElementById('lich').innerHTML = o;
+
+      // Điểm theo chủ đề
+      const nhom = {};
+      daCham.forEach(b => { const c = timDe(b.problem_id).chu_de; (nhom[c] = nhom[c] || []).push(Number(b.diem)); });
+      const dsNhom = Object.entries(nhom).map(([c, ds]) => ({ c, tb: ds.reduce((a, x) => a + x, 0) / ds.length, n: ds.length }))
+        .sort((a, b) => a.tb - b.tb);
+      if (dsNhom.length) {
+        document.getElementById('theo-chu-de').innerHTML = dsNhom.map(x => `
+          <div class="chu-de"><span>${anToan(x.c)} <span class="hint">(${x.n} bài)</span></span>
+            <div class="thanh"><div style="width:${Math.max(4, x.tb * 10)}%"></div></div>
+            <b style="color:${x.tb >= 8 ? '#0B7A5E' : x.tb >= 5 ? '#9A6B00' : '#B42318'}">${diemDep(x.tb)}</b></div>`).join('') +
+          `<p class="hint">Chủ đề ở trên cùng là chủ đề em cần luyện thêm.</p>`;
+      }
+
+      // Bài cần làm lại: lần làm gần nhất của mỗi đề dưới 5 điểm
+      const ganNhat = new Map();
+      daCham.forEach(b => { if (!ganNhat.has(b.problem_id)) ganNhat.set(b.problem_id, b); });   // đã sắp mới nhất trước
+      const canLam = [...ganNhat.values()].filter(b => b.diem < 5);
+      if (canLam.length) {
+        const khung = document.getElementById('bai-sai');
+        khung.innerHTML = canLam.map(b => {
+          const p = timDe(b.problem_id);
+          return `<div class="bai-sai"><div class="de"><small class="hint">${anToan(p.chu_de)} · ${dinhDangNgay(ngayVN(b.created_at))}</small><div>${anToan(p.de_bai)}</div></div>
+            <span class="tag do">${diemDep(b.diem)}/10</span>
+            <a class="btn btn-ghost btn-nho" href="bai-hom-nay.html?de=${b.problem_id}">Làm lại</a></div>`;
+        }).join('');
+        veCongThuc(khung);
+      }
+      return dsBai;
+    }
+
+    async function taiLopVaBaiGiao(dsBai) {
+      // Lớp em tham gia
+      const { data: tv } = await db.from('lop_hoc_sinh').select('lop_id').eq('hoc_sinh_id', phien.user.id);
+      const idLop = (tv || []).map(x => x.lop_id);
+      const khungLop = document.getElementById('ds-lop');
+      const khungGiao = document.getElementById('ds-giao');
+      if (!idLop.length) {
+        khungLop.textContent = 'Em chưa vào lớp nào.';
+        khungGiao.innerHTML = '<p class="trong">Chưa có bài được giao. Vào lớp bằng mã thầy cô gửi ở bên dưới nhé.</p>';
+        return;
+      }
+      const [{ data: lop }, { data: giao }, { data: luot }] = await Promise.all([
+        db.from('lop').select('id, ten').in('id', idLop),
+        db.from('giao_bai').select('id, lop_id, problem_id, de_thi_id, han_nop, ghi_chu, created_at').in('lop_id', idLop).order('created_at', { ascending: false }),
+        db.from('luot_thi').select('id, de_thi_id, bat_dau, nop_luc').eq('user_id', phien.user.id)
+      ]);
+      khungLop.innerHTML = (lop || []).map(l => `<span class="tag" style="margin-right:6px">${anToan(l.ten)}</span>`).join('');
+      if (!giao || !giao.length) { khungGiao.innerHTML = '<p class="trong">Chưa có bài được giao.</p>'; return; }
+
+      const idDe = giao.filter(g => g.problem_id).map(g => g.problem_id);
+      const idDeThi = giao.filter(g => g.de_thi_id).map(g => g.de_thi_id);
+      const [{ data: de }, { data: deThi }] = await Promise.all([
+        idDe.length ? db.from('problems').select('id, de_bai, chu_de').in('id', idDe) : { data: [] },
+        idDeThi.length ? db.from('de_thi').select('id, ten').in('id', idDeThi) : { data: [] }
+      ]);
+      const homNay = ngayVN(Date.now());
+      khungGiao.innerHTML = giao.map(g => {
+        const tenLop = (lop || []).find(l => l.id === g.lop_id)?.ten || '';
+        let noiDung, daLam, link;
+        if (g.problem_id) {
+          const p = (de || []).find(x => x.id === g.problem_id) || { de_bai: '' };
+          noiDung = `📝 ${anToan(p.de_bai)}`;
+          daLam = dsBai.some(b => b.problem_id === g.problem_id && b.created_at >= g.created_at);
+          link = `bai-hom-nay.html?de=${g.problem_id}`;
+        } else {
+          const d = (deThi || []).find(x => x.id === g.de_thi_id) || { ten: '' };
+          noiDung = `⏱️ Đề thi: ${anToan(d.ten)}`;
+          daLam = (luot || []).some(l => l.de_thi_id === g.de_thi_id && l.nop_luc && l.bat_dau >= g.created_at);
+          link = `thi-thu.html?de_thi=${g.de_thi_id}`;
+        }
+        const quaHan = g.han_nop && g.han_nop < homNay && !daLam;
+        const trangThai = daLam ? '<span class="tag xanh">✓ Đã làm</span>'
+          : quaHan ? '<span class="tag do">Quá hạn</span>'
+          : g.han_nop ? `<span class="tag vang">Hạn ${dinhDangNgay(g.han_nop)}</span>` : '<span class="tag vang">Chưa làm</span>';
+        return `<div class="giao"><div class="noi-dung"><small class="hint">${anToan(tenLop)}${g.ghi_chu ? ' · ' + anToan(g.ghi_chu) : ''}</small><div>${noiDung}</div></div>
+          ${trangThai}<a class="btn ${daLam ? 'btn-ghost' : 'btn-primary'} btn-nho" href="${link}">${daLam ? 'Làm lại' : 'Làm bài'}</a></div>`;
+      }).join('');
+      veCongThuc(khungGiao);
+    }
+
+    async function vaoLop() {
+      const ma = document.getElementById('ma-lop').value.trim();
+      if (!ma) return thongBao('tb-lop', 'Em nhập mã lớp trước nhé.', 'loi');
+      const { data, error } = await db.rpc('tham_gia_lop', { ma });
+      if (error) return thongBao('tb-lop', /không đúng/i.test(error.message) ? 'Mã lớp không đúng. Em kiểm tra lại với thầy cô nhé.' : dichLoi(error), 'loi');
+      document.getElementById('ma-lop').value = '';
+      thongBao('tb-lop', `🎉 Em đã vào lớp ${data}.`, 'ok');
+      taiLopVaBaiGiao(window.__dsBai || []);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      phien = await canDangNhap();
+      if (!phien) return;
+      const hoSo = await layHoSo(phien);
+      await veThanhMenu(hoSo.vai_tro === 'giao_vien');
+      document.getElementById('chao').textContent = `Chào ${hoSo.ho_ten || phien.user.email.split('@')[0]}! Đây là chặng đường học của em.`;
+      document.getElementById('nut-vao-lop').addEventListener('click', vaoLop);
+      const dsBai = await taiTienDo();
+      window.__dsBai = dsBai || [];
+      taiLopVaBaiGiao(window.__dsBai);
+    });
+  </script>
+</body>
+</html>
