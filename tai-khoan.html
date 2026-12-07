@@ -72,20 +72,65 @@
     </div>
   </header>
 
-  <main class="box wide">
+  <main class="tk">
     <p class="msg" id="thong-bao" hidden></p>
 
     <div id="noi-dung" hidden>
-      <h1>Xin chào, <span id="ten-hien-thi"></span> 👋</h1>
-      <p class="sub" id="email"></p>
+      <!-- Thẻ hồ sơ -->
+      <section class="tk-dau">
+        <div class="tk-bia"></div>
+        <div class="tk-dau-than">
+          <div class="tk-ten">
+            <h1>Xin chào, <span id="ten-hien-thi"></span> 👋</h1>
+            <p id="email"></p>
+          </div>
+          <span class="chip" id="vai-tro"></span>
+        </div>
+        <div class="tk-so">
+          <div><small>Gói đang dùng</small><b id="goi"></b><em id="han-goi"></em></div>
+          <div><small>Bài đã nộp</small><b id="so-bai">0</b></div>
+        </div>
+      </section>
 
-      <div class="the-gon">
-        <div><small>Vai trò</small><b id="vai-tro"></b></div>
-        <div><small>Gói đang dùng</small><b id="goi"></b><small id="han-goi"></small></div>
-        <div><small>Bài đã nộp</small><b id="so-bai">0</b></div>
+      <!-- Học tập -->
+      <h2 class="tk-muc">Học tập</h2>
+      <div class="o-luoi">
+        <a href="bai-hom-nay.html" class="o o-chinh">
+          <span class="o-icon">📝</span><span class="o-chu"><b>Luyện theo chủ đề</b><small>Bài tập theo lớp và chủ đề</small></span>
+        </a>
+        <a href="thi-thu.html" class="o">
+          <span class="o-icon i-hong">⏱️</span><span class="o-chu"><b>Thi thử</b><small>Đề có đếm giờ, chấm điểm</small></span>
+        </a>
+        <a href="tien-do.html" class="o">
+          <span class="o-icon i-xanh">📈</span><span class="o-chu"><b>Tiến độ</b><small>Bài đã làm, chuỗi ngày học</small></span>
+        </a>
+        <a href="nang-cap.html" class="o" id="nut-nang-cap">
+          <span class="o-icon i-vang">⭐</span><span class="o-chu"><b id="chu-nang-cap">Nâng cấp gói</b><small>Thêm lượt chấm từng bước</small></span>
+        </a>
       </div>
 
-      <form id="form-ho-ten">
+      <!-- Giáo viên -->
+      <div id="khu-gv" hidden>
+        <h2 class="tk-muc">Dành cho giáo viên</h2>
+        <div class="o-luoi">
+          <a href="giao-vien.html" class="o" id="nut-lop-gv">
+            <span class="o-icon i-tim">🏫</span><span class="o-chu"><b>Lớp của tôi</b><small>Tạo lớp, mời học sinh, xem bài</small></span>
+          </a>
+          <a href="tro-li.html" class="o" id="nut-tro-li">
+            <span class="o-icon i-xanh">🤖</span><span class="o-chu"><b>Trợ lí AI</b><small>Giải bài, chế đề, hỏi đáp</small></span>
+          </a>
+          <a href="quan-li-de.html" class="o">
+            <span class="o-icon i-hong">🗂️</span><span class="o-chu"><b>Quản lí đề</b><small>Ẩn, xóa bài tập và đề thi</small></span>
+          </a>
+          <a href="duyet-thanh-toan.html" class="o" id="nut-duyet" hidden>
+            <span class="o-icon i-vang">💳</span><span class="o-chu"><b>Duyệt thanh toán</b><small>Kích hoạt gói cho học sinh</small></span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hồ sơ -->
+      <h2 class="tk-muc">Hồ sơ</h2>
+      <form id="form-ho-ten" class="tk-the">
         <label for="ho-ten">Họ và tên</label>
         <div class="hang">
           <input type="text" id="ho-ten" required>
@@ -93,32 +138,52 @@
         </div>
       </form>
 
-      <div class="hang hai-nut">
-        <a href="bai-hom-nay.html" class="btn btn-primary">📝 Luyện theo chủ đề</a>
-        <a href="thi-thu.html" class="btn btn-ghost">⏱️ Thi thử</a>
-        <a href="tien-do.html" class="btn btn-ghost">📈 Tiến độ</a>
-      </div>
-      <div class="hang hai-nut" style="margin-top:10px">
-        <a href="giao-vien.html" class="btn btn-ghost" id="nut-lop-gv" hidden>🏫 Lớp của tôi (giáo viên)</a>
-        <a href="tro-li.html" class="btn btn-ghost" id="nut-tro-li" hidden>🤖 Trợ lí AI</a>
-        <a href="nang-cap.html" class="btn btn-ghost" id="nut-nang-cap">⭐ Nâng cấp gói</a>
-        <a href="duyet-thanh-toan.html" class="btn btn-ghost" id="nut-duyet" hidden>💳 Duyệt thanh toán</a>
-        <button id="nut-dang-xuat" class="btn btn-ghost">Đăng xuất</button>
-      </div>
+      <div class="tk-cuoi"><button id="nut-dang-xuat" class="link-xuat">↪ Đăng xuất</button></div>
     </div>
   </main>
 
   <style>
-    .the-gon { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 26px; }
-    .the-gon div { background: var(--tint); border-radius: 14px; padding: 14px; }
-    .the-gon small { display: block; color: var(--muted); font-size: .85rem; }
-    .the-gon b { font-size: 1.1rem; color: var(--main-dark); }
+    .tk { width: min(760px, 92%); margin: 36px auto 60px; }
+    .tk-dau { background: #fff; border-radius: 24px; box-shadow: var(--shadow); overflow: hidden; }
+    .tk-bia { height: 56px; background: var(--grad); }
+    .tk-dau-than { display: flex; align-items: flex-start; gap: 16px; padding: 0 26px; flex-wrap: wrap; }
+    .tk-ten { flex: 1; min-width: 180px; padding-top: 18px; }
+    .tk-ten h1 { font-size: 1.45rem; margin: 0; line-height: 1.3; }
+    .tk-ten p { color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+    .chip { background: #E7FAF3; color: #0B7A5E; font-weight: 700; font-size: .82rem; padding: 5px 12px; border-radius: 99px; margin-top: 16px; }
+    .tk-so { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px 26px 24px; }
+    .tk-so div { background: var(--tint); border-radius: 16px; padding: 12px 16px; }
+    .tk-so small { display: block; color: var(--muted); font-size: .82rem; }
+    .tk-so b { font-size: 1.15rem; color: var(--main-dark); }
+    .tk-so em { font-style: normal; color: var(--muted); font-size: .85rem; margin-left: 6px; }
+
+    .tk-muc { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 28px 4px 10px; }
+    .o-luoi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .o { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 18px; padding: 14px 16px; border: 1.5px solid transparent;
+      box-shadow: 0 4px 16px rgba(255,122,26,.08); transition: transform .15s, border-color .15s, box-shadow .15s; min-width: 0; }
+    .o:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 10px 26px rgba(255,122,26,.16); }
+    .o-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.35rem; background: #FFF1E3; flex: none; }
+    .i-hong { background: #FFE6EE; } .i-xanh { background: #E3FAF3; } .i-vang { background: #FFF6D6; } .i-tim { background: #EEEBFF; }
+    .o-chu { min-width: 0; }
+    .o-chu b { display: block; font-size: 1rem; }
+    .o-chu small { display: block; color: var(--muted); font-size: .84rem; line-height: 1.35; }
+    .o-chinh { background: var(--grad); color: #fff; box-shadow: 0 10px 24px rgba(255,79,129,.28); }
+    .o-chinh .o-icon { background: rgba(255,255,255,.25); }
+    .o-chinh small { color: rgba(255,255,255,.9); }
+
+    .tk-the { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 4px 16px rgba(255,122,26,.08); }
     .hang { display: flex; gap: 10px; }
     .hang input { margin-bottom: 0; }
     .hang .btn { width: auto; white-space: nowrap; }
-    .hai-nut { margin-top: 26px; }
-    .hai-nut .btn { flex: 1; }
-    @media (max-width: 560px) { .the-gon { grid-template-columns: 1fr; } .hai-nut { flex-direction: column; } }
+    .tk-cuoi { text-align: center; margin-top: 26px; }
+    .link-xuat { background: none; border: none; font-family: inherit; font-size: .95rem; font-weight: 600; color: var(--muted); cursor: pointer; padding: 8px 14px; border-radius: 99px; }
+    .link-xuat:hover { color: #B42318; background: #FFECEC; }
+    @media (max-width: 560px) {
+      .o-luoi, .tk-so { grid-template-columns: 1fr; }
+      .tk-dau-than { padding: 0 18px; } .tk-so { padding: 16px 18px 20px; }
+      .tk-ten { flex-basis: 100%; padding-top: 0; } .chip { margin-top: 0; }
+      .tk-dau-than { align-items: center; }
+    }
   </style>
 
   <!-- Thư viện Supabase, rồi file kết nối dùng chung -->
@@ -159,13 +224,16 @@
       document.getElementById('goi').textContent = conHan ? (TEN_GOI[hoSo.goi] || hoSo.goi) : 'Miễn phí';
       document.getElementById('han-goi').textContent = conHan && hoSo.goi_het_han
         ? ` đến ${new Date(hoSo.goi_het_han).toLocaleDateString('vi-VN')}` : '';
-      document.getElementById('nut-nang-cap').textContent = conHan ? '⭐ Gia hạn gói' : '⭐ Nâng cấp gói';
+      document.getElementById('chu-nang-cap').textContent = conHan ? 'Gia hạn gói' : 'Nâng cấp gói';
       document.getElementById('nut-duyet').hidden = !hoSo.la_quan_tri;
       document.getElementById('so-bai').textContent = count ?? 0;
       document.getElementById('ho-ten').value = hoSo.ho_ten || '';
       document.getElementById('noi-dung').hidden = false;
+      // Khu giáo viên: hiện với giáo viên, hoặc với quản trị (để thấy nút Duyệt thanh toán)
+      document.getElementById('khu-gv').hidden = !(hoSo.vai_tro === 'giao_vien' || hoSo.la_quan_tri);
       document.getElementById('nut-lop-gv').hidden = hoSo.vai_tro !== 'giao_vien';
       document.getElementById('nut-tro-li').hidden = hoSo.vai_tro !== 'giao_vien';
+      document.querySelector('a[href="quan-li-de.html"]').hidden = hoSo.vai_tro !== 'giao_vien';
 
       // 4. Sửa họ tên
       document.getElementById('form-ho-ten').addEventListener('submit', async (e) => {
