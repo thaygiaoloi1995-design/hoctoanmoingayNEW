@@ -14,7 +14,7 @@ const THANH_TOAN = {
   SO_TAI_KHOAN: '106872154053',              // <-- SỬA: số tài khoản nhận tiền
   TEN_TAI_KHOAN: 'DANG THANG LOI',             // <-- SỬA: tên chủ tài khoản, VIẾT HOA KHÔNG DẤU
   THOI_GIAN_KICH_HOAT: 'trong vòng 12 giờ (thường nhanh hơn)',
-  LIEN_HE: 'Zalo: ()', // <-- SỬA: nơi học sinh hỏi khi chưa được kích hoạt
+  LIEN_HE: 'Zalo: (0986732092)', // <-- SỬA: nơi học sinh hỏi khi chưa được kích hoạt
   // Số lượt chấm từng bước bằng AI mỗi ngày: nên khớp với Secrets GIOI_HAN_MIEN_PHI và GIOI_HAN_TRA_PHI
   LUOT_MIEN_PHI: 5,
   LUOT_TRA_PHI: 50
