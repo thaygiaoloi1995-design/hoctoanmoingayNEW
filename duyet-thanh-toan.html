@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duyệt thanh toán · Học toán mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/ung-dung.css">
+  <style>
+    .loc { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .loc button { padding: 7px 14px; border-radius: 99px; border: 2px solid var(--line); background: #fff; font-family: inherit; font-weight: 700; color: var(--main-dark); cursor: pointer; }
+    .loc button.dang-chon { background: var(--grad); color: #fff; border-color: transparent; }
+    .loc input { flex: 1; min-width: 200px; width: auto; }
+    .don { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+    .don .ma { font-size: 1.15rem; font-weight: 800; color: #B42318; letter-spacing: .5px; }
+    .don .phu { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+    .don .nut { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .tt-don { font-size: .78rem; font-weight: 700; border-radius: 99px; padding: 2px 10px; }
+    .tt-cho_thanh_toan { background: #FFF1D6; color: #8A5A00; }
+    .tt-da_kich_hoat { background: #E3FAF3; color: #0B7A5E; }
+    .tt-da_huy { background: #F1EFE8; color: #5F5E5A; }
+    [data-cho="1"] { background: #0B7A5E !important; color: #fff !important; }
+    @media (max-width: 640px) { .don { grid-template-columns: 1fr; } .don .nut { justify-content: flex-start; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>💳 Duyệt thanh toán</h1>
+    <p class="sub">Mở ứng dụng ngân hàng, xem các khoản tiền về. Nội dung chuyển khoản là <b>mã đơn</b> (ví dụ HTM482913): tìm mã đó ở đây, kiểm tra đúng số tiền rồi bấm <b>Kích hoạt</b>.</p>
+
+    <section class="card" id="khong-quyen" hidden>
+      <h2>Trang này chỉ dành cho quản trị viên</h2>
+      <p>Chạy file <code>supabase/15-goi-tra-phi.sql</code> với email của bạn để được quyền duyệt thanh toán.</p>
+    </section>
+
+    <section class="card" id="khu-duyet" hidden>
+      <div class="loc" id="loc">
+        <button type="button" data-loc="cho_thanh_toan" class="dang-chon">⏳ Chờ duyệt</button>
+        <button type="button" data-loc="da_kich_hoat">✅ Đã kích hoạt</button>
+        <button type="button" data-loc="da_huy">✖ Đã hủy</button>
+        <button type="button" data-loc="tat_ca">Tất cả</button>
+        <input id="tim" placeholder="Tìm mã đơn, email, tên…" aria-label="Tìm">
+      </div>
+      <p class="msg" id="tb" hidden></p>
+      <div id="ds"><p class="trong">Đang tải…</p></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script src="js/tien-ich.js"></script>
+  <script>
+    const TT_DON = { cho_thanh_toan: 'Chờ thanh toán', da_kich_hoat: 'Đã kích hoạt', da_huy: 'Đã hủy' };
+    const tien = n => Number(n).toLocaleString('vi-VN') + 'đ';
+    const gio = t => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+    let loc = 'cho_thanh_toan', ds = [];
+
+    async function tai() {
+      const { data, error } = await db.rpc('qt_ds_don', { loc });
+      if (error) return thongBao('tb', dichLoi(error), 'loi');
+      ds = data || [];
+      ve();
+    }
+    function ve() {
+      const t = document.getElementById('tim').value.trim().toLowerCase();
+      const hien = ds.filter(d => !t || [d.ma_don, d.email, d.ho_ten].some(x => String(x || '').toLowerCase().includes(t)));
+      document.getElementById('ds').innerHTML = !hien.length ? '<p class="trong">Không có đơn nào.</p>' : hien.map(d => `
+        <div class="don">
+          <div>
+            <span class="ma">${anToan(d.ma_don)}</span> <span class="tt-don tt-${d.trang_thai}">${TT_DON[d.trang_thai]}</span>
+            <div><b>${tien(d.so_tien)}</b> · Gói ${d.so_thang} tháng · ${anToan(d.ho_ten || '')} &lt;${anToan(d.email)}&gt;</div>
+            <div class="phu">Tạo lúc ${gio(d.created_at)}${d.xu_ly_luc ? ' · Xử lý lúc ' + gio(d.xu_ly_luc) : ''}${d.goi_het_han ? ' · Gói hiện dùng đến ' + new Date(d.goi_het_han).toLocaleDateString('vi-VN') : ''}${d.ghi_chu ? ' · Ghi chú: ' + anToan(d.ghi_chu) : ''}</div>
+          </div>
+          <div class="nut">${d.trang_thai === 'cho_thanh_toan' ? `
+            <button class="btn btn-primary btn-nho" data-viec="kich_hoat" data-ma="${anToan(d.ma_don)}">✅ Kích hoạt</button>
+            <button class="btn btn-ghost btn-nho" data-viec="huy" data-ma="${anToan(d.ma_don)}">Hủy</button>` : ''}
+          </div>
+        </div>`).join('');
+    }
+    async function xuLy(nut) {
+      const { viec, ma } = nut.dataset;
+      if (viec === 'kich_hoat' && nut.dataset.cho !== '1') {
+        nut.dataset.cho = '1'; nut.textContent = 'Đã nhận đủ tiền? Bấm lần nữa';
+        setTimeout(() => { if (nut.isConnected && nut.dataset.cho === '1') { nut.dataset.cho = ''; nut.textContent = '✅ Kích hoạt'; } }, 5000);
+        return;
+      }
+      let ghiChu = null;
+      if (viec === 'huy') { ghiChu = prompt('Lí do hủy (ví dụ: không thấy tiền về, chuyển sai số tiền):', ''); if (ghiChu === null) return; }
+      nut.disabled = true;
+      const { data, error } = await db.rpc('qt_xu_ly_don', { ma, viec, ghi_chu_them: ghiChu });
+      if (error) { nut.disabled = false; return thongBao('tb', error.message, 'loi'); }
+      thongBao('tb', '✅ ' + data, 'ok');
+      await tai();
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const phien = await canDangNhap();
+      if (!phien) return;
+      const hoSo = await layHoSo(phien);
+      await veThanhMenu(hoSo.vai_tro === 'giao_vien');
+      const { data: laQt } = await db.rpc('la_quan_tri');
+      if (!laQt) { document.getElementById('khong-quyen').hidden = false; return; }
+      document.getElementById('khu-duyet').hidden = false;
+      await tai();
+      document.querySelectorAll('#loc button').forEach(b => b.addEventListener('click', () => {
+        loc = b.dataset.loc;
+        document.querySelectorAll('#loc button').forEach(x => x.classList.toggle('dang-chon', x === b));
+        tai();
+      }));
+      document.getElementById('tim').addEventListener('input', ve);
+      document.getElementById('ds').addEventListener('click', e => { const n = e.target.closest('button[data-viec]'); if (n) xuLy(n); });
+    });
+  </script>
+</body>
+</html>

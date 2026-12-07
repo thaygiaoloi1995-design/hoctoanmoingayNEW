@@ -483,8 +483,11 @@ Deno.serve(async (req) => {
     // 4. Tầng 2: chấm bằng AI nếu bật và còn lượt trong ngày
     let ketQua = null, ghiChu = '';
     if (bien('CHE_DO_CHAM', 'dap_an') === 'ai' && bien('ANTHROPIC_API_KEY')) {
-      const [hoSo] = await sb.doc(`profiles?id=eq.${nguoi.id}&select=goi`);
-      const gioiHan = Number(hoSo?.goi && hoSo.goi !== 'mien_phi' ? bien('GIOI_HAN_TRA_PHI', 50) : bien('GIOI_HAN_MIEN_PHI', 5));
+      const [hoSo] = await sb.doc(`profiles?id=eq.${nguoi.id}&select=*`);
+      // Gói trả phí còn hạn (goi_het_han trống = không giới hạn thời gian, ví dụ gói tặng)
+      const traPhi = !!(hoSo?.goi && hoSo.goi !== 'mien_phi' &&
+        (!hoSo.goi_het_han || new Date(hoSo.goi_het_han).getTime() > Date.now()));
+      const gioiHan = Number(traPhi ? bien('GIOI_HAN_TRA_PHI', 50) : bien('GIOI_HAN_MIEN_PHI', 5));
       const daDung = await sb.doc(`submissions?user_id=eq.${nguoi.id}&created_at=gte.${encodeURIComponent(dauNgayVN())}&nhan_xet->>che_do=eq.ai&select=id`);
       if (daDung.length < gioiHan) {
         try { ketQua = await chamBangAI({ de, dapAn, cacBuoc, hinhVe: bai.hinh_ve, t1 }); }

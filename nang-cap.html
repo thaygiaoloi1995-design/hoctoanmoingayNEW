@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nâng cấp gói · Học toán mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/ung-dung.css">
+  <style>
+    .goi-hien-tai { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .goi-hien-tai b { font-size: 1.2rem; }
+    .so-sanh { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .so-sanh .cot { border: 2px solid var(--line); border-radius: 18px; padding: 16px 18px; }
+    .so-sanh .cot.tra-phi { border-color: var(--main); background: #FFF8F1; }
+    .so-sanh ul { padding-left: 20px; margin: 8px 0 0; line-height: 1.8; }
+    .thoi-han { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 14px; }
+    .the-gia { border: 2px solid var(--line); border-radius: 18px; padding: 16px; text-align: center; position: relative; background: #fff; }
+    .the-gia .gia { font-size: 1.6rem; font-weight: 800; color: var(--main-dark); margin: 6px 0 2px; }
+    .the-gia .thang { color: var(--muted); font-size: .88rem; }
+    .the-gia .tiet-kiem { position: absolute; top: -11px; right: 12px; background: #16C79A; color: #fff; font-size: .75rem; font-weight: 700; border-radius: 99px; padding: 2px 10px; }
+    .the-gia .btn { margin-top: 10px; width: 100%; }
+    .thanh-toan { display: grid; grid-template-columns: 260px 1fr; gap: 20px; align-items: start; }
+    .thanh-toan img { width: 100%; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; }
+    .dong-tt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+    .dong-tt small { color: var(--muted); }
+    .dong-tt b { font-size: 1.05rem; overflow-wrap: anywhere; }
+    .dong-tt .ma-don { font-size: 1.35rem; color: #B42318; letter-spacing: 1px; }
+    .nut-chep { padding: 4px 10px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--tint); font-family: inherit; font-size: .78rem; cursor: pointer; white-space: nowrap; }
+    .luu-y { background: #FFF7E1; color: #7A5A00; border-radius: 12px; padding: 10px 14px; font-size: .9rem; margin-top: 12px; }
+    .tt-don { font-size: .78rem; font-weight: 700; border-radius: 99px; padding: 2px 10px; }
+    .tt-cho_thanh_toan { background: #FFF1D6; color: #8A5A00; }
+    .tt-da_kich_hoat { background: #E3FAF3; color: #0B7A5E; }
+    .tt-da_huy { background: #F1EFE8; color: #5F5E5A; }
+    table.don { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    table.don td, table.don th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+    @media (max-width: 680px) { .so-sanh, .thanh-toan { grid-template-columns: 1fr; } .thanh-toan img { max-width: 280px; margin: 0 auto; display: block; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>⭐ Nâng cấp gói học</h1>
+    <p class="sub">Gói Học sinh: được chấm từng bước nhiều hơn mỗi ngày, có nhận xét chi tiết cho từng bài.</p>
+
+    <section class="card goi-hien-tai">
+      <div><small class="hint">Gói đang dùng</small><br><b id="goi-hien-tai">…</b></div>
+      <span class="tag" id="han-goi"></span>
+    </section>
+
+    <section class="card">
+      <h2>So sánh các gói</h2>
+      <div class="so-sanh">
+        <div class="cot">
+          <h3>🆓 Miễn phí</h3>
+          <ul>
+            <li>Luyện theo chủ đề và thi thử</li>
+            <li>Chấm tự động trắc nghiệm, đúng/sai, trả lời ngắn</li>
+            <li>Chấm từng bước bằng AI: <b id="luot-mp">5</b> bài mỗi ngày</li>
+            <li>Theo dõi tiến độ, chuỗi ngày học</li>
+          </ul>
+        </div>
+        <div class="cot tra-phi">
+          <h3>⭐ Gói Học sinh</h3>
+          <ul>
+            <li>Mọi quyền lợi của gói Miễn phí</li>
+            <li>Chấm từng bước bằng AI: <b id="luot-tp">50</b> bài mỗi ngày</li>
+            <li>Nhận xét chi tiết, chỉ ra bước sai và gợi ý sửa cho mọi bài tự luận</li>
+            <li>Thoải mái làm nhiều đề thi thử mỗi ngày</li>
+          </ul>
+        </div>
+      </div>
+      <h2 style="margin-top:22px">Chọn thời hạn</h2>
+      <div class="thoi-han" id="thoi-han"><p class="trong">Đang tải bảng giá…</p></div>
+      <p class="msg" id="tb" hidden></p>
+    </section>
+
+    <section class="card" id="khu-thanh-toan" hidden>
+      <h2>💳 Thanh toán bằng chuyển khoản</h2>
+      <div class="thanh-toan">
+        <div>
+          <img id="anh-qr" alt="Mã QR chuyển khoản">
+          <p class="hint" style="text-align:center">Mở ứng dụng ngân hàng → <b>Quét QR</b>. Số tiền và nội dung đã điền sẵn.</p>
+        </div>
+        <div>
+          <div class="dong-tt"><small>Ngân hàng</small><b id="tt-ngan-hang"></b></div>
+          <div class="dong-tt"><small>Số tài khoản</small><span><b id="tt-stk"></b> <button class="nut-chep" data-chep="tt-stk">Chép</button></span></div>
+          <div class="dong-tt"><small>Chủ tài khoản</small><b id="tt-ten"></b></div>
+          <div class="dong-tt"><small>Số tiền</small><span><b id="tt-tien"></b> <button class="nut-chep" data-chep="tt-tien-so">Chép</button></span></div>
+          <div class="dong-tt"><small>Nội dung chuyển khoản</small><span><b class="ma-don" id="tt-ma"></b> <button class="nut-chep" data-chep="tt-ma">Chép</button></span></div>
+          <span id="tt-tien-so" hidden></span>
+          <div class="luu-y">
+            ⚠️ Ghi <b>đúng nội dung chuyển khoản</b> là mã đơn ở trên để hệ thống nhận ra bạn.
+            Gói được kích hoạt <span id="tt-thoi-gian"></span> sau khi tiền về. Cần hỗ trợ: <span id="tt-lien-he"></span>.
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">
+            <button class="btn btn-primary" id="da-chuyen">Tôi đã chuyển khoản</button>
+            <button class="btn btn-ghost" id="huy-don">Hủy đơn này</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🧾 Đơn của bạn</h2>
+      <div id="ds-don"><p class="trong">Chưa có đơn nào.</p></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script src="js/tien-ich.js"></script>
+  <script src="js/cau-hinh-thanh-toan.js"></script>
+  <script>
+    const TT_DON = { cho_thanh_toan: 'Chờ thanh toán', da_kich_hoat: 'Đã kích hoạt', da_huy: 'Đã hủy' };
+    const tien = n => Number(n).toLocaleString('vi-VN') + 'đ';
+    const chuaCaiTaiKhoan = () => !THANH_TOAN.SO_TAI_KHOAN || /CHUA/i.test(THANH_TOAN.SO_TAI_KHOAN);
+    let donDangXem = null;
+
+    async function taiGoi(phien) {
+      const { data } = await db.from('profiles').select('*').eq('id', phien.user.id).single();
+      const conHan = data && data.goi && data.goi !== 'mien_phi' && (!data.goi_het_han || new Date(data.goi_het_han) > new Date());
+      document.getElementById('goi-hien-tai').textContent = conHan ? '⭐ Gói Học sinh' : '🆓 Miễn phí';
+      document.getElementById('han-goi').textContent = conHan
+        ? (data.goi_het_han ? `Dùng đến ${new Date(data.goi_het_han).toLocaleDateString('vi-VN')}` : 'Không giới hạn thời gian')
+        : (data && data.goi_het_han ? `Đã hết hạn ngày ${new Date(data.goi_het_han).toLocaleDateString('vi-VN')}` : 'Chưa nâng cấp');
+      return conHan;
+    }
+
+    async function taiBangGia(conHan) {
+      const { data, error } = await db.from('bang_gia').select('*').order('so_thang');
+      const khung = document.getElementById('thoi-han');
+      if (error) { khung.innerHTML = '<p class="trong">Chưa cài bảng giá (chạy file supabase/15-goi-tra-phi.sql trên Supabase).</p>'; return; }
+      const giaThang = (data.find(g => g.so_thang === 1) || data[0] || {}).so_tien;
+      khung.innerHTML = data.map(g => {
+        const tk = giaThang && g.so_thang > 1 ? Math.round((1 - g.so_tien / (giaThang * g.so_thang)) * 100) : 0;
+        return `<div class="the-gia">
+          ${tk > 0 ? `<span class="tiet-kiem">Tiết kiệm ${tk}%</span>` : ''}
+          <b>${g.so_thang} tháng</b>
+          <div class="gia">${tien(g.so_tien)}</div>
+          <div class="thang">≈ ${tien(Math.round(g.so_tien / g.so_thang / 1000) * 1000)}/tháng</div>
+          <button class="btn btn-primary btn-nho" data-thang="${g.so_thang}">${conHan ? 'Gia hạn' : 'Chọn gói này'}</button>
+        </div>`;
+      }).join('');
+      khung.querySelectorAll('button[data-thang]').forEach(n => n.addEventListener('click', () => taoDon(Number(n.dataset.thang), n)));
+    }
+
+    async function taoDon(soThang, nut) {
+      if (chuaCaiTaiKhoan()) return thongBao('tb', 'Trang chưa cài thông tin nhận chuyển khoản. Bạn liên hệ thầy/cô quản trị nhé.', 'loi');
+      nut.disabled = true;
+      const { data, error } = await db.rpc('tao_don', { thoi_han: soThang });
+      nut.disabled = false;
+      if (error) return thongBao('tb', error.message, 'loi');
+      thongBao('tb', '');
+      hienThanhToan(Array.isArray(data) ? data[0] : data);
+      await taiDon();
+    }
+
+    function hienThanhToan(don) {
+      donDangXem = don;
+      const T = THANH_TOAN;
+      const qr = `https://img.vietqr.io/image/${encodeURIComponent(T.NGAN_HANG)}-${encodeURIComponent(T.SO_TAI_KHOAN)}-compact2.png`
+        + `?amount=${don.so_tien}&addInfo=${encodeURIComponent(don.ma_don)}&accountName=${encodeURIComponent(T.TEN_TAI_KHOAN)}`;
+      document.getElementById('anh-qr').src = qr;
+      document.getElementById('tt-ngan-hang').textContent = T.TEN_NGAN_HANG;
+      document.getElementById('tt-stk').textContent = T.SO_TAI_KHOAN;
+      document.getElementById('tt-ten').textContent = T.TEN_TAI_KHOAN;
+      document.getElementById('tt-tien').textContent = tien(don.so_tien);
+      document.getElementById('tt-tien-so').textContent = String(don.so_tien);
+      document.getElementById('tt-ma').textContent = don.ma_don;
+      document.getElementById('tt-thoi-gian').textContent = T.THOI_GIAN_KICH_HOAT;
+      document.getElementById('tt-lien-he').textContent = T.LIEN_HE;
+      const khu = document.getElementById('khu-thanh-toan');
+      khu.hidden = false;
+      khu.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function taiDon() {
+      const { data } = await db.from('don_hang').select('*').order('created_at', { ascending: false }).limit(20);
+      const khung = document.getElementById('ds-don');
+      if (!data || !data.length) { khung.innerHTML = '<p class="trong">Chưa có đơn nào.</p>'; return; }
+      khung.innerHTML = `<table class="don"><tr><th>Mã đơn</th><th>Gói</th><th>Số tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr>` +
+        data.map(d => `<tr>
+          <td><b>${anToan(d.ma_don)}</b></td><td>${d.so_thang} tháng</td><td>${tien(d.so_tien)}</td>
+          <td>${new Date(d.created_at).toLocaleDateString('vi-VN')}</td>
+          <td><span class="tt-don tt-${d.trang_thai}">${TT_DON[d.trang_thai] || d.trang_thai}</span></td>
+          <td>${d.trang_thai === 'cho_thanh_toan' ? `<button class="nut-chep" data-xem="${anToan(d.ma_don)}">Xem QR</button>` : ''}</td>
+        </tr>`).join('') + '</table>';
+      khung.querySelectorAll('[data-xem]').forEach(n => n.addEventListener('click', () => hienThanhToan(data.find(d => d.ma_don === n.dataset.xem))));
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const phien = await canDangNhap();
+      if (!phien) return;
+      const hoSo = await layHoSo(phien);
+      await veThanhMenu(hoSo.vai_tro === 'giao_vien');
+      document.getElementById('luot-mp').textContent = THANH_TOAN.LUOT_MIEN_PHI;
+      document.getElementById('luot-tp').textContent = THANH_TOAN.LUOT_TRA_PHI;
+      const conHan = await taiGoi(phien);
+      await taiBangGia(conHan);
+      await taiDon();
+
+      document.querySelectorAll('[data-chep]').forEach(n => n.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(document.getElementById(n.dataset.chep).textContent); n.textContent = '✓ Đã chép'; }
+        catch (_) { n.textContent = 'Không chép được'; }
+        setTimeout(() => (n.textContent = 'Chép'), 2000);
+      }));
+      document.getElementById('da-chuyen').addEventListener('click', () => {
+        thongBao('tb', `✅ Cảm ơn bạn! Đơn ${donDangXem.ma_don} sẽ được kích hoạt ${THANH_TOAN.THOI_GIAN_KICH_HOAT} sau khi tiền về. Tải lại trang này để xem trạng thái.`, 'ok');
+        document.getElementById('khu-thanh-toan').hidden = true;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('huy-don').addEventListener('click', async () => {
+        if (!donDangXem) return;
+        await db.rpc('huy_don_cua_toi', { ma: donDangXem.ma_don });
+        document.getElementById('khu-thanh-toan').hidden = true;
+        thongBao('tb', `Đã hủy đơn ${donDangXem.ma_don}.`, 'ok');
+        await taiDon();
+      });
+    });
+  </script>
+</body>
+</html>
