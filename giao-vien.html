@@ -253,7 +253,7 @@
       const loai = document.getElementById('loai-giao').value;
       const o = document.getElementById('chon-giao');
       o.innerHTML = loai === 'bai'
-        ? dsDe.map(p => `<option value="${p.id}">Lớp ${p.khoi_lop} · ${anToan(p.chu_de)} · ${anToan(chuThuong(p.de_bai).slice(0, 70))}</option>`).join('')
+        ? dsDe.map(p => `<option value="${p.id}">${tenLop(p.khoi_lop)} · ${anToan(p.chu_de)} · ${anToan(chuThuong(p.de_bai).slice(0, 70))}</option>`).join('')
         : dsDeThi.map(d => `<option value="${d.id}">${anToan(d.ten)} (${d.thoi_gian_phut} phút)</option>`).join('');
       if (!o.innerHTML) o.innerHTML = '<option value="">(chưa có)</option>';
     }

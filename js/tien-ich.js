@@ -105,3 +105,9 @@ async function chamMotBai(id) {
   }
   return data;
 }
+
+// Tên hiển thị của khối lớp (lớp 5 là lớp chất lượng cao)
+function tenLop(l) {
+  if (!l) return 'Chung';
+  return Number(l) === 5 ? 'Lớp 5 CLC' : `Lớp ${l}`;
+}

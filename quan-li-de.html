@@ -88,7 +88,7 @@
     function veNutLop() {
       const lop = [...new Set((tab === 'bai' ? dsBai : dsDe).map(x => x.khoi_lop).filter(Boolean))].sort((x, y) => x - y);
       const o = document.getElementById('loc-lop'); const cu = o.value;
-      o.innerHTML = '<option value="">Mọi lớp</option>' + lop.map(l => `<option value="${l}">Lớp ${l}</option>`).join('');
+      o.innerHTML = '<option value="">Mọi lớp</option>' + lop.map(l => `<option value="${l}">${tenLop(l)}</option>`).join('');
       o.value = lop.includes(Number(cu)) ? cu : '';
     }
 
@@ -98,7 +98,7 @@
         <div class="noi-dung">
           <div class="de">${anToan(b.de_bai)}</div>
           <div class="phu">
-            <span class="tag">Lớp ${b.khoi_lop}</span><span class="tag xam">${anToan(b.chu_de)}</span>
+            <span class="tag">${tenLop(b.khoi_lop)}</span><span class="tag xam">${anToan(b.chu_de)}</span>
             <span class="tag vang">${TEN_LOAI[b.loai] || b.loai}</span>
             ${b.ngay_dang ? `<span>📅 ${dinhDangNgay(b.ngay_dang)}</span>` : '<span>chỉ dùng trong đề thi</span>'}
             <span>👥 ${b.so_bai_lam} bài làm</span>
@@ -120,7 +120,7 @@
         <div class="noi-dung">
           <div class="de"><b>${anToan(d.ten)}</b></div>
           <div class="phu">
-            ${d.khoi_lop ? `<span class="tag">Lớp ${d.khoi_lop}</span>` : ''}
+            ${d.khoi_lop ? `<span class="tag">${tenLop(d.khoi_lop)}</span>` : ''}
             <span class="tag xam">${TEN_DM[d.danh_muc] || 'Đề khác'}</span>
             <span>⏱ ${d.thoi_gian_phut} phút</span><span>📝 ${d.so_cau} câu</span><span>👥 ${d.so_luot_thi} lượt thi</span>
           </div>

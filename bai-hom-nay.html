@@ -673,12 +673,15 @@
     }
 
     // ---------- Hiển thị đề ----------
+    // Tên hiển thị của khối lớp (lớp 5 là lớp chất lượng cao)
+    const tenLop = l => Number(l) === 5 ? 'Lớp 5 CLC' : `Lớp ${l}`;
+
     function hienDe(de) {
       deDangChon = de;
       const the = document.getElementById('the-de');
       the.innerHTML = `
         <div class="tags">
-          <span class="tag">Lớp ${de.khoi_lop}</span>
+          <span class="tag">${tenLop(de.khoi_lop)}</span>
           <span class="tag pink">${anToan(de.chu_de)}</span>
           <span class="tag yellow">${TEN_DO_KHO[de.do_kho] || ''}</span>
           ${CauHoi.laKhachQuan(de) ? `<span class="tag">${CauHoi.TEN_DANG[de.loai]}</span>` : ''}
@@ -761,7 +764,7 @@
       function theDe(de) {
         return `
           <div class="item" data-id="${de.id}">
-            <small>${dinhDangNgay(de.ngay_dang)}${de.ngay_dang === ngay ? '<span class="moi">Hôm nay</span>' : ''} · Lớp ${de.khoi_lop} · ${anToan(de.chu_de)}</small>
+            <small>${dinhDangNgay(de.ngay_dang)}${de.ngay_dang === ngay ? '<span class="moi">Hôm nay</span>' : ''} · ${tenLop(de.khoi_lop)} · ${anToan(de.chu_de)}</small>
             <span>${anToan(de.de_bai)}</span>
           </div>`;
       }
@@ -781,9 +784,9 @@
         if (chuDeDangChon) ds = ds.filter(de => de.chu_de === chuDeDangChon);
         document.getElementById('tieu-de-ds').textContent =
           lop === 'tat-ca' ? 'Tất cả các bài' :
-          chuDeDangChon ? `Lớp ${lop} · ${chuDeDangChon}` : `Các bài lớp ${lop}`;
+          chuDeDangChon ? `${tenLop(lop)} · ${chuDeDangChon}` : `Các bài ${tenLop(lop).toLowerCase().replace('clc', 'CLC')}`;
         danhSach.innerHTML = lop === 'tat-ca'
-          ? cacLop.map(l => `<h3 class="nhom-lop">Lớp ${l}</h3>` + nhomTheoChuDe(deCuaLop(l))).join('')
+          ? cacLop.map(l => `<h3 class="nhom-lop">${tenLop(l)}</h3>` + nhomTheoChuDe(deCuaLop(l))).join('')
           : nhomTheoChuDe(ds);
         veCongThuc(danhSach);
         danhSach.querySelectorAll('.item').forEach(el => {
@@ -829,7 +832,7 @@
 
       const thanhLop = document.getElementById('chon-lop');
       thanhLop.innerHTML = cacLop.map(l =>
-        `<button type="button" data-lop="${l}">Lớp ${l} <span>(${deCuaLop(l).length})</span></button>`).join('') +
+        `<button type="button" data-lop="${l}">${tenLop(l)} <span>(${deCuaLop(l).length})</span></button>`).join('') +
         `<button type="button" data-lop="tat-ca">Tất cả <span>(${dsDe.length})</span></button>`;
       thanhLop.querySelectorAll('button').forEach(nut => nut.addEventListener('click', () =>
         chonLop(nut.dataset.lop === 'tat-ca' ? 'tat-ca' : Number(nut.dataset.lop))));

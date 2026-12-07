@@ -129,7 +129,8 @@
       dsDe.forEach(d => { if (!DANH_MUC[d.danh_muc]) d.danh_muc = 'khac'; });
 
       // Lớp được chọn: theo đề mở từ link, hoặc lớp đã chọn lần trước (dùng chung với Bài hôm nay)
-      const cacLop = [...new Set(dsDe.map(d => d.khoi_lop || 0))].sort((x, y) => x - y);
+      // Luôn có mục Lớp 5 CLC (kể cả khi chưa có đề) + các lớp đang có đề
+      const cacLop = [...new Set([5, ...dsDe.map(d => d.khoi_lop || 0)])].sort((x, y) => x - y);
       const deLink = dsDe.find(d => d.id === chon);
       let luu = null;
       try { luu = localStorage.getItem('khoi-lop'); } catch (e) {}
@@ -148,7 +149,6 @@
       hsg: '🏆 Đề thi chọn học sinh giỏi', clb: '⭐ Đề thi chọn CLB Toán', khac: '📄 Đề khác'
     };
     let locLop = null, locDm = null;   // null = mọi danh mục
-    const tenLop = l => l ? `Lớp ${l}` : 'Chung';
     const deTheoLop = () => locLop === 'tat-ca' ? dsDe : dsDe.filter(d => (d.khoi_lop || 0) === locLop);
 
     function veBoLoc(cacLop) {
@@ -184,7 +184,7 @@
             <h2 style="margin:0">${anToan(d.ten)}</h2>
             ${d.mo_ta ? `<p class="hint">${anToan(d.mo_ta)}</p>` : ''}
             <div class="tags">
-              ${d.khoi_lop ? `<span class="tag">Lớp ${d.khoi_lop}</span>` : ''}
+              ${d.khoi_lop ? `<span class="tag">${tenLop(d.khoi_lop)}</span>` : ''}
               <span class="tag vang">⏱ ${d.thoi_gian_phut} phút</span>
               <span class="tag xam">${caucuaDe(d.id).length} câu</span>
             </div>
