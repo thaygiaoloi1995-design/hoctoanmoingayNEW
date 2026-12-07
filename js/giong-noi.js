@@ -376,18 +376,73 @@ const GiongNoi = (() => {
   // ------------------------------------------------------------------
   // 7. Đọc to
   // ------------------------------------------------------------------
-  function docTo(vanBan) {
+  // --- Giọng đọc tiếng Việt ---
+  // Chrome/Edge nạp danh sách giọng chậm: lần đầu getVoices() thường trả về rỗng,
+  // nên phải chờ sự kiện "voiceschanged" rồi mới chọn được giọng tiếng Việt.
+  const UU_TIEN = [/HoaiMy/i, /NamMinh/i, /Google.*(Vi|Việt)/i, /Linh/i, /An\b/i, /Vietnam|Việt/i];
+  const cacGiongViet = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : [])
+    .filter(v => /^vi([-_]|$)/i.test(v.lang) || /Vietnam|Việt/i.test(v.name))
+    .sort((x, y) => {
+      const d = g => { const k = UU_TIEN.findIndex(r => r.test(g.name)); return k < 0 ? 99 : k; };
+      return d(x) - d(y);
+    });
+  function layGiongViet(choToiDa = 2500) {
+    return new Promise((xong) => {
+      if (!('speechSynthesis' in window)) return xong([]);
+      const co = cacGiongViet();
+      if (co.length) return xong(co);
+      let het = false;
+      const kt = () => { if (het) return; const ds = cacGiongViet(); if (ds.length) { het = true; xong(ds); } };
+      speechSynthesis.addEventListener?.('voiceschanged', kt);
+      setTimeout(() => { if (!het) { het = true; xong(cacGiongViet()); } }, choToiDa);
+    });
+  }
+  let caiDat = { ten: '', toc: 1 };
+  try { caiDat = { ...caiDat, ...JSON.parse(localStorage.getItem('giong-doc') || '{}') }; } catch (_) {}
+  function chonGiong(ten, toc) {
+    if (ten !== undefined) caiDat.ten = ten;
+    if (toc !== undefined) caiDat.toc = Number(toc) || 1;
+    try { localStorage.setItem('giong-doc', JSON.stringify(caiDat)); } catch (_) {}
+  }
+
+  // Chia thành câu ngắn: Chrome hay tự ngắt khi một lượt đọc dài quá ~15 giây
+  function chiaCau(vanBan) {
+    const cau = String(vanBan).replace(/\s+/g, ' ').trim().match(/[^.!?;:\n]+[.!?;:]*\s*/g) || [];
+    const ra = [];
+    cau.forEach(c => {
+      c = c.trim(); if (!c) return;
+      while (c.length > 180) { const k = c.lastIndexOf(',', 180) > 60 ? c.lastIndexOf(',', 180) + 1 : 180; ra.push(c.slice(0, k)); c = c.slice(k).trim(); }
+      if (c) ra.push(c);
+    });
+    return ra;
+  }
+
+  let hangDoi = 0;          // số đoạn còn chờ đọc
+  let luotDoc = 0;          // tăng mỗi lần đọc mới để bỏ các đoạn của lần cũ
+  async function docTo(vanBan, { khiXong } = {}) {
     if (!('speechSynthesis' in window)) return false;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(vanBan);
-    u.lang = 'vi-VN';
-    const giong = speechSynthesis.getVoices().find(v => /vi/i.test(v.lang));
-    if (giong) u.voice = giong;
-    u.rate = 1;
-    speechSynthesis.speak(u);
-    return true;
+    const luot = ++luotDoc;
+    const ds = await layGiongViet();
+    const giong = ds.find(v => v.name === caiDat.ten) || ds[0] || null;
+    const doan = chiaCau(vanBan);
+    hangDoi = doan.length;
+    doan.forEach((t, k) => {
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = giong ? giong.lang : 'vi-VN';
+      if (giong) u.voice = giong;
+      u.rate = caiDat.toc;
+      u.onend = u.onerror = () => {
+        if (luot !== luotDoc) return;
+        hangDoi = Math.max(0, hangDoi - 1);
+        if (k === doan.length - 1 && khiXong) khiXong();
+      };
+      speechSynthesis.speak(u);
+    });
+    return { coGiongViet: !!giong, giong: giong ? giong.name : '' };
   }
-  const dungDoc = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+  const dangDoc = () => hangDoi > 0 || ('speechSynthesis' in window && speechSynthesis.speaking);
+  const dungDoc = () => { luotDoc++; hangDoi = 0; if ('speechSynthesis' in window) speechSynthesis.cancel(); };
 
   // Đổi câu trả lời (Markdown + LaTeX) thành lời đọc được
   function docDuoc(vanBan) {
@@ -421,6 +476,6 @@ const GiongNoi = (() => {
       .replace(/\s+/g, ' ').trim();
   }
 
-  return { hoTro, nghe, sangLatex, ganNut, doc: docTo, dungDoc, docDuoc, _ganLoai: ganLoai };
+  return { hoTro, nghe, sangLatex, ganNut, doc: docTo, dungDoc, dangDoc, docDuoc, layGiongViet, chonGiong, caiDat: () => ({ ...caiDat }), chiaCau, _ganLoai: ganLoai };
 })();
 if (typeof module !== 'undefined') module.exports = GiongNoi;

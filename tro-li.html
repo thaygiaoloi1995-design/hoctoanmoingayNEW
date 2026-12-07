@@ -63,6 +63,11 @@
     .trang-thai-giong { margin-top: 10px; color: var(--muted); min-height: 1.6em; }
     .tuy-chon-doc { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--muted); margin-top: 6px; }
     .tuy-chon-doc input { width: auto; }
+    .thanh-giong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .88rem; color: var(--muted); background: var(--tint); border-radius: 14px; padding: 8px 12px; margin-bottom: 12px; }
+    .thanh-giong select { width: auto; padding: 5px 8px; font-size: .85rem; }
+    .thanh-giong #chon-giong { max-width: 260px; }
+    .canh-bao-giong { background: #FFF7E1; color: #7A5A00; border-radius: 12px; padding: 10px 14px; font-size: .88rem; margin-bottom: 12px; }
+    .canh-bao-giong ul { padding-left: 20px; margin: 4px 0 0; }
   </style>
 </head>
 <body>
@@ -83,6 +88,25 @@
         <button type="button" data-cd="giong_noi">🎙️ Trò chuyện bằng giọng nói</button>
       </div>
       <p class="mo-ta-che-do" id="mo-ta-che-do"></p>
+
+      <div class="thanh-giong">
+        🔊 Giọng đọc:
+        <select id="chon-giong" aria-label="Chọn giọng đọc"><option value="">Đang tìm giọng tiếng Việt…</option></select>
+        Tốc độ:
+        <select id="toc-doc" aria-label="Tốc độ đọc">
+          <option value="0.8">Chậm</option><option value="0.9">Hơi chậm</option><option value="1" selected>Vừa</option><option value="1.15">Nhanh</option>
+        </select>
+        <button type="button" class="btn btn-ghost btn-nho" id="nghe-thu">▶ Nghe thử</button>
+      </div>
+      <div class="canh-bao-giong" id="canh-bao-giong" hidden>
+        <b>Máy này chưa có giọng đọc tiếng Việt</b>, nên trợ lí sẽ đọc bằng giọng nước ngoài, khó nghe. Cách khắc phục:
+        <ul>
+          <li><b>Dễ nhất:</b> mở trang bằng <b>Microsoft Edge</b>: có sẵn giọng tiếng Việt tự nhiên (HoaiMy, NamMinh).</li>
+          <li><b>Windows:</b> Settings → Time &amp; Language → Speech → <b>Add voices</b> → chọn <b>Tiếng Việt</b>, rồi tải lại trang.</li>
+          <li><b>Android:</b> Cài đặt → Hệ thống → Ngôn ngữ → Đầu ra chuyển văn bản thành giọng nói → Google → tải giọng <b>Tiếng Việt</b>.</li>
+          <li><b>iPhone/iPad:</b> Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → <b>Tiếng Việt</b> → tải giọng Linh.</li>
+        </ul>
+      </div>
 
       <div class="khung-chat" id="khung-chat">
         <div class="trong-chat" id="trong-chat">Chưa có câu hỏi nào. Chụp ảnh đề bài hoặc gõ câu hỏi bên dưới nhé.</div>
@@ -200,8 +224,11 @@
         catch (_) { e.target.textContent = 'Không chép được'; }
       });
       el.querySelector('[data-doc]').addEventListener('click', (e) => {
-        if (e.target.dataset.dangDoc) { GiongNoi.dungDoc(); delete e.target.dataset.dangDoc; e.target.textContent = '🔊 Đọc to'; return; }
-        if (GiongNoi.doc(GiongNoi.docDuoc(noiDung))) { e.target.dataset.dangDoc = '1'; e.target.textContent = '⏹ Dừng đọc'; }
+        const nut = e.target;
+        if (nut.dataset.dangDoc) { GiongNoi.dungDoc(); delete nut.dataset.dangDoc; nut.textContent = '🔊 Đọc to'; return; }
+        document.querySelectorAll('[data-doc][data-dang-doc]').forEach(b => { delete b.dataset.dangDoc; b.textContent = '🔊 Đọc to'; });
+        nut.dataset.dangDoc = '1'; nut.textContent = '⏹ Dừng đọc';
+        GiongNoi.doc(GiongNoi.docDuoc(noiDung), { khiXong: () => { delete nut.dataset.dangDoc; nut.textContent = '🔊 Đọc to'; } });
       });
       khungChat.appendChild(el); cuonXuong();
       return el;
@@ -314,7 +341,7 @@
       const nut = document.getElementById('nut-giong-lon');
       const tt = document.getElementById('trang-thai-giong');
       if (!GiongNoi.hoTro()) { tt.textContent = 'Trình duyệt này chưa nhận được giọng nói. Thầy/cô mở trang bằng Chrome hoặc Edge nhé.'; return; }
-      if (nut.classList.contains('dang-doc')) { GiongNoi.dungDoc(); nut.classList.remove('dang-doc'); tt.textContent = 'Đã dừng đọc. Bấm micro để hỏi tiếp.'; return; }
+      if (nut.classList.contains('dang-doc') || GiongNoi.dangDoc()) { GiongNoi.dungDoc(); nut.classList.remove('dang-doc'); tt.textContent = 'Đã dừng đọc. Bấm micro để hỏi tiếp.'; return; }
       if (dangGui) return;
       GiongNoi.dungDoc();
       nut.classList.add('dang-nghe');
@@ -324,21 +351,41 @@
         khiXong: async (s) => {
           tt.textContent = '⏳ Trợ lí đang trả lời…';
           const docTo = document.getElementById('tu-doc').checked;
-          const tl = await guiCauHoi(s, { cheDoGui: 'giong_noi', docTo });
+          const tl = await guiCauHoi(s, { cheDoGui: 'giong_noi' });
           if (tl && docTo) {
             nut.classList.add('dang-doc');
             tt.textContent = '🔊 Đang đọc câu trả lời… bấm nút để dừng.';
-            const kiemTra = setInterval(() => {
-              if (!window.speechSynthesis || !speechSynthesis.speaking) {
-                clearInterval(kiemTra); nut.classList.remove('dang-doc');
-                tt.textContent = 'Bấm micro để hỏi tiếp.';
-              }
-            }, 500);
+            GiongNoi.doc(GiongNoi.docDuoc(tl), { khiXong: () => {
+              nut.classList.remove('dang-doc');
+              tt.textContent = 'Bấm micro để hỏi tiếp.';
+            } });
           } else tt.textContent = tl ? 'Bấm micro để hỏi tiếp.' : 'Chưa nhận được câu trả lời. Thầy/cô thử lại nhé.';
         },
         khiLoi: s => (tt.textContent = s),
         khiDung: () => nut.classList.remove('dang-nghe')
       });
+    }
+
+    // ---------------- Giọng đọc tiếng Việt ----------------
+    async function caiGiongDoc() {
+      const chon = document.getElementById('chon-giong');
+      const toc = document.getElementById('toc-doc');
+      const cd = GiongNoi.caiDat();
+      toc.value = String(cd.toc || 1);
+      if (!toc.value) toc.value = '1';
+      const ds = await GiongNoi.layGiongViet();
+      if (!ds.length) {
+        chon.innerHTML = '<option value="">(chưa có giọng tiếng Việt)</option>';
+        document.getElementById('canh-bao-giong').hidden = false;
+      } else {
+        chon.innerHTML = ds.map(v => `<option value="${an(v.name)}">${an(v.name.replace(/^Microsoft\s+|\s*-\s*Vietnamese.*$|\s*\(Vietnam\)/gi, '').trim() || v.name)}</option>`).join('');
+        chon.value = ds.some(v => v.name === cd.ten) ? cd.ten : ds[0].name;
+        GiongNoi.chonGiong(chon.value);
+      }
+      chon.addEventListener('change', () => GiongNoi.chonGiong(chon.value));
+      toc.addEventListener('change', () => GiongNoi.chonGiong(undefined, toc.value));
+      document.getElementById('nghe-thu').addEventListener('click', () =>
+        GiongNoi.doc('Xin chào thầy cô. Tôi là trợ lí toán học. Ví dụ: x bình phương trừ năm x cộng sáu bằng không.'));
     }
 
     // ---------------- Khởi động ----------------
@@ -389,6 +436,7 @@
         });
       });
       document.getElementById('nut-giong-lon').addEventListener('click', batGiongNoi);
+      caiGiongDoc();
     });
   </script>
 </body>
