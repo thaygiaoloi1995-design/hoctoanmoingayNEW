@@ -8,6 +8,7 @@
 // Dùng chung Secret ANTHROPIC_API_KEY với hàm cham-bai. Tùy chọn thêm:
 //   MO_HINH_TRO_LI   mô hình dùng cho trợ lí (mặc định claude-sonnet-5-5)
 //   GIOI_HAN_TRO_LI  số câu hỏi mỗi giáo viên mỗi ngày (mặc định 40)
+//   SO_TOKEN_TOI_DA  độ dài tối đa của câu trả lời, gồm cả phần AI suy nghĩ (mặc định 16000)
 // Trình duyệt gọi: db.functions.invoke('tro-li', { body: { che_do, tin_nhan } })
 //   tin_nhan = [{ vai: 'gv' | 'ai', noi_dung: '...', anh: { loai: 'image/jpeg', du_lieu: '<base64>' } }]
 // =====================================================================
@@ -101,15 +102,24 @@ async function hoiClaude(heThong, cacTin) {
     },
     body: JSON.stringify({
       model: bien('MO_HINH_TRO_LI', 'claude-sonnet-5-5'),
-      max_tokens: 3000,
+      // Các mô hình mới (Sonnet 5.x...) tự "suy nghĩ" trước khi trả lời và phần suy nghĩ
+      // cũng tính vào max_tokens. Đặt rộng để còn chỗ cho câu trả lời (chỉ tính tiền phần dùng thật).
+      max_tokens: Number(bien('SO_TOKEN_TOI_DA', '16000')) || 16000,
       system: heThong,
       messages: cacTin
     })
   });
   if (!r.ok) throw new Error(`Claude API lỗi ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const kq = await r.json();
+  const chu = (kq.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
+  if (!chu) {
+    console.error('Claude trả về không có chữ:', kq.stop_reason, JSON.stringify(kq.content || []).slice(0, 300));
+    throw new Error(kq.stop_reason === 'max_tokens'
+      ? 'Trợ lí suy nghĩ quá lâu nên chưa kịp trả lời. Thầy/cô hỏi ngắn gọn hơn hoặc tăng Secret SO_TOKEN_TOI_DA.'
+      : `Trợ lí không trả lời (lí do: ${kq.stop_reason || 'không rõ'}). Thầy/cô thử hỏi lại.`);
+  }
   return {
-    chu: (kq.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim(),
+    chu,
     vao: kq.usage?.input_tokens ?? null,
     ra: kq.usage?.output_tokens ?? null
   };

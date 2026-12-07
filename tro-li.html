@@ -233,12 +233,16 @@
       const cho = themTinPhu('cho', '<span class="cho-cham">Trợ lí đang suy nghĩ</span>');
       try {
         const guiDi = lichSu.slice(-12).map(t => ({ vai: t.vai, noi_dung: t.noi_dung, ...(t.anh && t.anh.du_lieu ? { anh: { loai: t.anh.loai, du_lieu: t.anh.du_lieu } } : {}) }));
-        const { data, error } = await db.functions.invoke('tro-li', { body: { che_do: cheDoGui, tin_nhan: guiDi } });
+        let { data, error } = await db.functions.invoke('tro-li', { body: { che_do: cheDoGui, tin_nhan: guiDi } });
         if (error) {
           let chiTiet = error.message;
           try { const j = await error.context.json(); if (j && j.loi) chiTiet = j.loi; } catch (_) {}
           throw new Error(chiTiet);
         }
+        let kq = data;
+        if (typeof kq === 'string') { try { kq = JSON.parse(kq); } catch (_) { kq = { tra_loi: kq }; } }
+        if (!kq || !String(kq.tra_loi || '').trim()) throw new Error('Trợ lí chưa trả lời được câu này. Thầy/cô thử gửi lại; nếu vẫn vậy, hãy cập nhật hàm tro-li bản mới nhất.');
+        data = kq;
         cho.remove();
         lichSu.push({ vai: 'ai', noi_dung: data.tra_loi });
         // Ảnh đã được trợ lí đọc rồi: không gửi lại ở các câu sau (chỉ giữ để xem)

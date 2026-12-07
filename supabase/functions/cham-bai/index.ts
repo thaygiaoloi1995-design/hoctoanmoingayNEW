@@ -368,7 +368,7 @@ async function chamBangAI({ de, dapAn, cacBuoc, hinhVe, t1 }) {
     },
     body: JSON.stringify({
       model: bien('MO_HINH', 'claude-haiku-5-5'),
-      max_tokens: 1500,
+      max_tokens: 8000,   // rộng cho phần AI tự suy nghĩ (chỉ tính tiền phần dùng thật)
       system: HUONG_DAN_AI,
       messages: [{ role: 'user', content: noiDung }]
     })
