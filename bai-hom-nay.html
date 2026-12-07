@@ -735,7 +735,7 @@
 
       if (error) return baoLoiDe(dichLoi(error));
       // Câu chưa có ngày đăng (chỉ dùng trong đề thi) không hiện ở danh sách Bài hôm nay
-      const dsDe = (moiDe || []).filter(de => de.ngay_dang);
+      const dsDe = (moiDe || []).filter(de => de.ngay_dang && !de.an_luc);   // bỏ bài trong thùng rác
       if (dsDe.length === 0) return baoLoiDe('Chưa có đề nào trong bảng problems.');
 
       // ----- Chia đề theo khối lớp -----

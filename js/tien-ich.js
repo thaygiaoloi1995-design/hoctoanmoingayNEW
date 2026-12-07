@@ -76,7 +76,7 @@ async function veThanhMenu(laGiaoVien = false) {
     ['thi-thu.html', 'Thi thử'],
     ['tien-do.html', 'Tiến độ'],
     // Khi đưa trang Soạn đề lên, thêm ['soan-de.html', 'Soạn đề'] vào danh sách dưới đây
-    ...(laGiaoVien ? [['giao-vien.html', 'Lớp của tôi'], ['tro-li.html', '🤖 Trợ lí AI']] : []),
+    ...(laGiaoVien ? [['giao-vien.html', 'Lớp của tôi'], ['quan-li-de.html', 'Quản lí đề'], ['tro-li.html', '🤖 Trợ lí AI']] : []),
     ['tai-khoan.html', 'Tài khoản']
   ];
   const nav = document.createElement('header');

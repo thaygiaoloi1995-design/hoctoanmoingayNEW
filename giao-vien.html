@@ -25,7 +25,8 @@
   <main class="container">
     <h1>🏫 Lớp của tôi</h1>
     <p class="sub">Tạo lớp, gửi mã mời cho học sinh, giao bài và theo dõi kết quả cả lớp.
-      <a href="tro-li.html" class="btn btn-ghost btn-nho" style="margin-left:8px">🤖 Trợ lí AI: giải bài, chế đề</a></p>
+      <a href="tro-li.html" class="btn btn-ghost btn-nho" style="margin-left:8px">🤖 Trợ lí AI: giải bài, chế đề</a>
+      <a href="quan-li-de.html" class="btn btn-ghost btn-nho" style="margin-left:4px">🗂️ Quản lí, xóa bài và đề</a></p>
 
     <!-- CHƯA PHẢI GIÁO VIÊN -->
     <section class="card" id="khong-phai-gv" hidden>
@@ -281,11 +282,11 @@
       document.getElementById('khu-gv').hidden = false;
 
       const [{ data: de }, { data: deThi }, { data: cau }] = await Promise.all([
-        db.from('problems').select('id, khoi_lop, chu_de, de_bai').order('khoi_lop'),
-        db.from('de_thi').select('id, ten, thoi_gian_phut').order('id'),
+        db.from('problems').select('*').order('khoi_lop'),
+        db.from('de_thi').select('*').order('id'),
         db.from('de_thi_cau').select('de_thi_id, problem_id, he_so')
       ]);
-      dsDe = de || []; dsDeThi = deThi || []; dsCauThi = cau || [];
+      dsDe = (de || []).filter(x => !x.an_luc); dsDeThi = (deThi || []).filter(x => !x.an_luc); dsCauThi = cau || [];
       veChonGiao();
       document.getElementById('loai-giao').addEventListener('change', veChonGiao);
       document.getElementById('nut-giao').addEventListener('click', giaoBai);

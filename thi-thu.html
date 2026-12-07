@@ -121,7 +121,7 @@
         db.from('de_thi_cau').select('de_thi_id, problem_id, thu_tu, he_so')
       ]);
       if (e1 || e2) return thongBao('tb-chung', dichLoi(e1 || e2), 'loi');
-      dsDe = de || []; dsCau = cau || [];
+      dsDe = (de || []).filter(d => !d.an_luc); dsCau = cau || [];   // bỏ đề trong thùng rác
 
       const chon = Number(new URLSearchParams(location.search).get('de_thi'));
       const khung = document.getElementById('ds-de');

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lí bài và đề · Học toán mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="css/ung-dung.css">
+  <style>
+    .tab-ql { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-ql button { padding: 9px 18px; border-radius: 99px; border: 2px solid var(--line); background: #fff; font-family: inherit; font-weight: 700; color: var(--main-dark); cursor: pointer; }
+    .tab-ql button.dang-chon { background: var(--grad); color: #fff; border-color: transparent; }
+    .loc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .loc select, .loc input { width: auto; padding: 7px 10px; font-size: .9rem; }
+    .loc input { flex: 1; min-width: 180px; }
+    .dem { color: var(--muted); font-size: .88rem; margin-bottom: 8px; }
+    .dong { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+    .dong:last-child { border-bottom: none; }
+    .dong .noi-dung { min-width: 0; }
+    .dong .de { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .dong .phu { font-size: .8rem; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .dong .nut { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .dong.trong-rac { opacity: .75; }
+    .nut-xoa[data-cho="1"] { background: #B42318; color: #fff; border-color: #B42318; }
+    .rac-tieu-de { margin: 22px 0 6px; display: flex; align-items: center; gap: 8px; }
+    @media (max-width: 640px) { .dong { grid-template-columns: 1fr; } .dong .nut { justify-content: flex-start; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>🗂️ Quản lí bài tập và đề thi</h1>
+    <p class="sub">Xóa những bài, đề không dùng nữa. Bài bị xóa vào <b>thùng rác</b>: học sinh không thấy nữa, thầy/cô khôi phục được bất cứ lúc nào.</p>
+
+    <section class="card" id="khong-phai-gv" hidden>
+      <h2>Trang này chỉ dành cho giáo viên</h2>
+      <p>Nhờ quản trị viên cấp quyền giáo viên cho tài khoản này rồi tải lại trang.</p>
+    </section>
+
+    <section class="card" id="khu-ql" hidden>
+      <div class="tab-ql" id="tab-ql">
+        <button type="button" data-tab="bai" class="dang-chon">📝 Bài tập (Bài hôm nay)</button>
+        <button type="button" data-tab="de">📋 Đề thi</button>
+      </div>
+      <div class="loc">
+        <select id="loc-lop" aria-label="Lọc theo lớp"><option value="">Mọi lớp</option></select>
+        <input id="tim" placeholder="Tìm theo đề bài, chủ đề, tên đề…" aria-label="Tìm kiếm">
+      </div>
+      <p class="msg" id="tb" hidden></p>
+      <div class="dem" id="dem"></div>
+      <div id="ds"></div>
+      <h3 class="rac-tieu-de">🗑️ Thùng rác <span class="tag xam" id="so-rac">0</span></h3>
+      <p class="hint">Học sinh không thấy những mục này (riêng học sinh đã làm vẫn xem lại được bài của mình). "Xóa vĩnh viễn" chỉ làm được khi chưa có học sinh nào làm.</p>
+      <div id="ds-rac"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script src="js/tien-ich.js"></script>
+  <script>
+    let tab = 'bai', dsBai = [], dsDe = [];
+    const TEN_LOAI = { tu_luan: 'Tự luận', trac_nghiem: 'Trắc nghiệm', dung_sai: 'Đúng/Sai', tra_loi_ngan: 'Trả lời ngắn' };
+    const TEN_DM = { giua_ki_1: 'Giữa kì I', cuoi_ki_1: 'Cuối kì I', giua_ki_2: 'Giữa kì II', cuoi_ki_2: 'Cuối kì II', hsg: 'HSG', clb: 'CLB Toán', khac: 'Đề khác' };
+
+    async function taiDuLieu() {
+      const [a, b] = await Promise.all([db.rpc('ql_ds_bai_tap'), db.rpc('ql_ds_de_thi')]);
+      if (a.error || b.error) {
+        const loi = (a.error || b.error);
+        thongBao('tb', /ql_ds|function/i.test(loi.message)
+          ? 'Chưa cài chức năng này trên Supabase. Hãy chạy file supabase/13-quan-li-xoa-de.sql trong SQL Editor.'
+          : dichLoi(loi), 'loi');
+        return false;
+      }
+      dsBai = a.data || []; dsDe = b.data || [];
+      return true;
+    }
+
+    function khopTim(...chu) {
+      const t = document.getElementById('tim').value.trim().toLowerCase();
+      return !t || chu.some(c => String(c || '').toLowerCase().includes(t));
+    }
+
+    function veNutLop() {
+      const lop = [...new Set((tab === 'bai' ? dsBai : dsDe).map(x => x.khoi_lop).filter(Boolean))].sort((x, y) => x - y);
+      const o = document.getElementById('loc-lop'); const cu = o.value;
+      o.innerHTML = '<option value="">Mọi lớp</option>' + lop.map(l => `<option value="${l}">Lớp ${l}</option>`).join('');
+      o.value = lop.includes(Number(cu)) ? cu : '';
+    }
+
+    function dongBai(b) {
+      const rac = !!b.an_luc;
+      return `<div class="dong ${rac ? 'trong-rac' : ''}">
+        <div class="noi-dung">
+          <div class="de">${anToan(b.de_bai)}</div>
+          <div class="phu">
+            <span class="tag">Lớp ${b.khoi_lop}</span><span class="tag xam">${anToan(b.chu_de)}</span>
+            <span class="tag vang">${TEN_LOAI[b.loai] || b.loai}</span>
+            ${b.ngay_dang ? `<span>📅 ${dinhDangNgay(b.ngay_dang)}</span>` : '<span>chỉ dùng trong đề thi</span>'}
+            <span>👥 ${b.so_bai_lam} bài làm</span>
+            ${b.trong_de_thi ? `<span>📋 thuộc đề: ${anToan(b.trong_de_thi)}</span>` : ''}
+          </div>
+        </div>
+        <div class="nut">
+          <a class="btn btn-ghost btn-nho" href="bai-hom-nay.html?de=${b.id}" target="_blank">👁 Xem</a>
+          ${rac
+            ? `<button class="btn btn-ghost btn-nho" data-viec="khoi_phuc" data-loai="bai" data-id="${b.id}">↺ Khôi phục</button>
+               <button class="btn btn-do btn-nho nut-xoa" data-viec="xoa_han" data-loai="bai" data-id="${b.id}">Xóa vĩnh viễn</button>`
+            : `<button class="btn btn-do btn-nho nut-xoa" data-viec="an" data-loai="bai" data-id="${b.id}">🗑 Xóa</button>`}
+        </div>
+      </div>`;
+    }
+    function dongDe(d) {
+      const rac = !!d.an_luc;
+      return `<div class="dong ${rac ? 'trong-rac' : ''}">
+        <div class="noi-dung">
+          <div class="de"><b>${anToan(d.ten)}</b></div>
+          <div class="phu">
+            ${d.khoi_lop ? `<span class="tag">Lớp ${d.khoi_lop}</span>` : ''}
+            <span class="tag xam">${TEN_DM[d.danh_muc] || 'Đề khác'}</span>
+            <span>⏱ ${d.thoi_gian_phut} phút</span><span>📝 ${d.so_cau} câu</span><span>👥 ${d.so_luot_thi} lượt thi</span>
+          </div>
+        </div>
+        <div class="nut">
+          <a class="btn btn-ghost btn-nho" href="thi-thu.html?de_thi=${d.id}" target="_blank">👁 Xem</a>
+          ${rac
+            ? `<button class="btn btn-ghost btn-nho" data-viec="khoi_phuc" data-loai="de" data-id="${d.id}">↺ Khôi phục</button>
+               <button class="btn btn-do btn-nho nut-xoa" data-viec="xoa_han" data-loai="de" data-id="${d.id}">Xóa vĩnh viễn</button>`
+            : `<button class="btn btn-do btn-nho nut-xoa" data-viec="an" data-loai="de" data-id="${d.id}">🗑 Xóa</button>`}
+        </div>
+      </div>`;
+    }
+
+    function veDanhSach() {
+      const lop = Number(document.getElementById('loc-lop').value) || null;
+      const ds = (tab === 'bai' ? dsBai : dsDe).filter(x =>
+        (!lop || x.khoi_lop === lop) &&
+        (tab === 'bai' ? khopTim(x.de_bai, x.chu_de, x.trong_de_thi) : khopTim(x.ten)));
+      const dung = ds.filter(x => !x.an_luc), rac = ds.filter(x => x.an_luc);
+      const ve = tab === 'bai' ? dongBai : dongDe;
+      document.getElementById('dem').textContent = `${dung.length} ${tab === 'bai' ? 'bài tập' : 'đề thi'} đang hiển thị cho học sinh`;
+      document.getElementById('ds').innerHTML = dung.length ? dung.map(ve).join('') : '<p class="trong">Không có mục nào.</p>';
+      document.getElementById('ds-rac').innerHTML = rac.length ? rac.map(ve).join('') : '<p class="trong">Thùng rác trống.</p>';
+      document.getElementById('so-rac').textContent = rac.length;
+      veCongThuc(document.getElementById('ds'));
+      veCongThuc(document.getElementById('ds-rac'));
+    }
+
+    // Bấm "Xóa" 2 lần để chắc chắn (lần 1 nút đổi thành "Chắc chắn xóa?")
+    async function lamViec(nut) {
+      const { viec, loai, id } = nut.dataset;
+      if (nut.classList.contains('nut-xoa') && nut.dataset.cho !== '1') {
+        document.querySelectorAll('.nut-xoa[data-cho="1"]').forEach(n => { n.dataset.cho = ''; n.textContent = n.dataset.viec === 'an' ? '🗑 Xóa' : 'Xóa vĩnh viễn'; });
+        nut.dataset.cho = '1';
+        nut.textContent = viec === 'an' ? 'Chắc chắn xóa?' : 'Xóa hẳn, không lấy lại được?';
+        setTimeout(() => { if (nut.dataset.cho === '1') { nut.dataset.cho = ''; nut.textContent = viec === 'an' ? '🗑 Xóa' : 'Xóa vĩnh viễn'; } }, 4000);
+        return;
+      }
+      nut.disabled = true;
+      const { data, error } = await db.rpc('ql_xoa', { loai_muc: loai, ma: Number(id), viec });
+      if (error) { nut.disabled = false; return thongBao('tb', error.message, 'loi'); }
+      thongBao('tb', '✅ ' + data + (viec === 'an' ? '. Bài đã giao cho các lớp cũng được gỡ.' : ''), 'ok');
+      await taiDuLieu();
+      veDanhSach();
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const phien = await canDangNhap();
+      if (!phien) return;
+      const hoSo = await layHoSo(phien);
+      const laGv = hoSo.vai_tro === 'giao_vien';
+      await veThanhMenu(laGv);
+      if (!laGv) { document.getElementById('khong-phai-gv').hidden = false; return; }
+      document.getElementById('khu-ql').hidden = false;
+      if (!(await taiDuLieu())) return;
+      veNutLop(); veDanhSach();
+
+      document.querySelectorAll('#tab-ql button').forEach(b => b.addEventListener('click', () => {
+        tab = b.dataset.tab;
+        document.querySelectorAll('#tab-ql button').forEach(x => x.classList.toggle('dang-chon', x === b));
+        veNutLop(); veDanhSach();
+      }));
+      document.getElementById('loc-lop').addEventListener('change', veDanhSach);
+      document.getElementById('tim').addEventListener('input', veDanhSach);
+      document.getElementById('khu-ql').addEventListener('click', (e) => {
+        const nut = e.target.closest('button[data-viec]');
+        if (nut) lamViec(nut);
+      });
+    });
+  </script>
+</body>
+</html>
