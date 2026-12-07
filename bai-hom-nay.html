@@ -530,6 +530,13 @@
     }
 
     // ---------- Nộp bài ----------
+    // Đề có sẵn lệnh vẽ khớp với hình của đề: điền sẵn để học sinh vẽ thêm
+    function dienHinhMau(de) {
+      if (!de || !de.lenh_ve_mau) return;
+      document.getElementById('lenh-ve').value = de.lenh_ve_mau;
+      capNhatHinh();
+    }
+
     async function nopBai() {
       const khachQuan = CauHoi.laKhachQuan(deDangChon);
       let cacBuoc, lenhVe = '';
@@ -587,11 +594,7 @@
 
       lamMoiOGiai();
       xoaHinh();
-      // Đề có sẵn lệnh vẽ khớp với hình của đề: điền sẵn để học sinh vẽ thêm
-      if (de.lenh_ve_mau) {
-        document.getElementById('lenh-ve').value = de.lenh_ve_mau;
-        capNhatHinh();
-      }
+      dienHinhMau(deDangChon);
       if (khachQuan) oKhachQuan = CauHoi.ve(document.getElementById('khu-khach-quan'), deDangChon);
       thongBao('thong-bao', khachQuan ? '⏳ Đã nộp, đang chấm…' : `⏳ Đã nộp ${cacBuoc.length} bước, đang chấm bài…`, 'tin');
       await taiBaiDaNop();
@@ -688,6 +691,7 @@
       document.getElementById('khung-loi-giai').hidden = false;
       lamMoiOGiai();
       xoaHinh();
+      dienHinhMau(de);
       // Câu khách quan: hiện phần chọn đáp án, ẩn ô viết từng bước
       const khachQuan = CauHoi.laKhachQuan(de);
       document.querySelectorAll('.chi-tu-luan').forEach(el => { el.hidden = khachQuan; });
