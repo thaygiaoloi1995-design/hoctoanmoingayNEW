@@ -81,7 +81,7 @@
 
       <div class="the-gon">
         <div><small>Vai trò</small><b id="vai-tro"></b></div>
-        <div><small>Gói đang dùng</small><b id="goi"></b></div>
+        <div><small>Gói đang dùng</small><b id="goi"></b><small id="han-goi"></small></div>
         <div><small>Bài đã nộp</small><b id="so-bai">0</b></div>
       </div>
 
@@ -94,13 +94,15 @@
       </form>
 
       <div class="hang hai-nut">
-        <a href="bai-hom-nay.html" class="btn btn-primary">📝 Làm bài hôm nay</a>
+        <a href="bai-hom-nay.html" class="btn btn-primary">📝 Luyện theo chủ đề</a>
         <a href="thi-thu.html" class="btn btn-ghost">⏱️ Thi thử</a>
         <a href="tien-do.html" class="btn btn-ghost">📈 Tiến độ</a>
       </div>
       <div class="hang hai-nut" style="margin-top:10px">
         <a href="giao-vien.html" class="btn btn-ghost" id="nut-lop-gv" hidden>🏫 Lớp của tôi (giáo viên)</a>
         <a href="tro-li.html" class="btn btn-ghost" id="nut-tro-li" hidden>🤖 Trợ lí AI</a>
+        <a href="nang-cap.html" class="btn btn-ghost" id="nut-nang-cap">⭐ Nâng cấp gói</a>
+        <a href="duyet-thanh-toan.html" class="btn btn-ghost" id="nut-duyet" hidden>💳 Duyệt thanh toán</a>
         <button id="nut-dang-xuat" class="btn btn-ghost">Đăng xuất</button>
       </div>
     </div>
@@ -138,7 +140,7 @@
       // 2. Lấy hồ sơ. Nhờ Row Level Security, mỗi người chỉ đọc được hồ sơ của mình
       const { data: hoSo, error } = await db
         .from('profiles')
-        .select('ho_ten, vai_tro, goi')
+        .select('*')
         .eq('id', nguoiDung.id)
         .single();
       if (error) return thongBao('thong-bao', dichLoi(error), 'loi');
@@ -152,7 +154,13 @@
       document.getElementById('ten-hien-thi').textContent = ten;
       document.getElementById('email').textContent = nguoiDung.email;
       document.getElementById('vai-tro').textContent = TEN_VAI_TRO[hoSo.vai_tro] || hoSo.vai_tro;
-      document.getElementById('goi').textContent = TEN_GOI[hoSo.goi] || hoSo.goi;
+      // Gói trả phí đã hết hạn thì coi như Miễn phí
+      const conHan = hoSo.goi !== 'mien_phi' && (!hoSo.goi_het_han || new Date(hoSo.goi_het_han) > new Date());
+      document.getElementById('goi').textContent = conHan ? (TEN_GOI[hoSo.goi] || hoSo.goi) : 'Miễn phí';
+      document.getElementById('han-goi').textContent = conHan && hoSo.goi_het_han
+        ? ` đến ${new Date(hoSo.goi_het_han).toLocaleDateString('vi-VN')}` : '';
+      document.getElementById('nut-nang-cap').textContent = conHan ? '⭐ Gia hạn gói' : '⭐ Nâng cấp gói';
+      document.getElementById('nut-duyet').hidden = !hoSo.la_quan_tri;
       document.getElementById('so-bai').textContent = count ?? 0;
       document.getElementById('ho-ten').value = hoSo.ho_ten || '';
       document.getElementById('noi-dung').hidden = false;

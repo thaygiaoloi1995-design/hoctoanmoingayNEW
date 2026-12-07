@@ -72,7 +72,7 @@ const LOGO_PI = `<svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="tr
 async function veThanhMenu(laGiaoVien = false) {
   const trang = location.pathname.split('/').pop() || 'index.html';
   const links = [
-    ['bai-hom-nay.html', 'Bài hôm nay'],
+    ['bai-hom-nay.html', 'Luyện theo chủ đề'],
     ['thi-thu.html', 'Thi thử'],
     ['tien-do.html', 'Tiến độ'],
     // Khi đưa trang Soạn đề lên, thêm ['soan-de.html', 'Soạn đề'] vào danh sách dưới đây

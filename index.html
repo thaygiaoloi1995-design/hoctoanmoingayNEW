@@ -101,7 +101,8 @@ a { color: inherit; text-decoration: none; }
 .hero h1 { font-size: clamp(2rem, 4.2vw, 3.2rem); line-height: 1.18; margin: 22px 0 18px; font-weight: 800; }
 .grad-text { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lead { color: var(--muted); font-size: 1.12rem; max-width: 560px; }
-.hero-actions { display: flex; gap: 14px; margin: 30px 0 36px; flex-wrap: wrap; }
+.hero-actions { display: flex; gap: 14px 18px; margin: 30px 0 36px; flex-wrap: wrap; align-items: center; }
+.hero-go { font-weight: 700; font-size: 1.08rem; color: var(--ink, #2A1A14); margin: 0; }
 .hero-stats { list-style: none; display: flex; gap: 34px; flex-wrap: wrap; }
 .hero-stats b { display: block; font-size: 1.2rem; color: var(--main); }
 .hero-stats span { color: var(--muted); font-size: .9rem; }
@@ -117,6 +118,8 @@ a { color: inherit; text-decoration: none; }
 .dot.red { background: #FF5F57; } .dot.yellow { background: var(--sun); } .dot.green { background: var(--mint); }
 .card-title { margin-left: 8px; font-weight: 600; color: var(--muted); font-size: .9rem; }
 .problem { font-weight: 600; font-size: 1.08rem; margin-bottom: 14px; }
+.the-quyen-loi { display: block; color: inherit; text-decoration: none; transition: transform .2s; }
+.the-quyen-loi:hover { transform: translateY(-4px); }
 .steps { list-style: none; display: grid; gap: 8px; }
 .steps li { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 12px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; }
 .steps em { font-style: normal; font-family: 'Be Vietnam Pro', sans-serif; font-size: .82rem; font-weight: 700; }
@@ -257,7 +260,7 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--m
   .contact-form .row { grid-template-columns: 1fr; gap: 0; }
 }
 
-/* ===== Gõ thử: ô viết lời giải (giống trang Bài hôm nay) ===== */
+/* ===== Gõ thử: ô viết lời giải (giống trang Luyện theo chủ đề) ===== */
 math-field {
   display: block; width: 100%; min-height: 50px; font-size: 1.3rem; padding: 6px 12px;
   border: 1.5px solid #F5D9C6; border-radius: 12px; background: #fff;
@@ -289,7 +292,7 @@ math-field:focus-within { outline: none; border-color: var(--main); box-shadow: 
 .ts-nut { display: flex; flex-wrap: wrap; gap: 5px; }
 .ts-nut button { min-width: 42px; height: 38px; padding: 0 6px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; }
 .ts-nut button:hover { border-color: var(--main); }
-.ts-buoc { display: grid; grid-template-columns: 58px 66px 1fr 32px; gap: 8px; align-items: center; margin: 8px 0; }
+.ts-buoc { display: grid; grid-template-columns: 58px 66px 1fr 40px 32px; gap: 8px; align-items: center; margin: 8px 0; }
 .ts-so { font-weight: 600; color: var(--muted); font-size: .85rem; }
 .ts-xoa { width: 32px; height: 32px; border-radius: 50%; border: none; background: #FFECEC; color: #B42318; cursor: pointer; }
 .nut-che-do { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; min-height: 48px; padding: 4px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--main-dark); font-family: inherit; line-height: 1.1; cursor: pointer; }
@@ -298,11 +301,19 @@ math-field:focus-within { outline: none; border-color: var(--main); box-shadow: 
 .nut-che-do.dang-chu { background: #E3FAF3; border-color: #16C79A; color: #0B7A5E; }
 .nut-che-do.dang-chu b { font-family: inherit; }
 math-field.dang-viet-chu { border-color: #16C79A !important; }
+.nut-mic { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-size: 1.05rem; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.nut-mic:hover { border-color: var(--main); }
+.nut-mic.dang-nghe { background: #FF4D6D; border-color: #FF4D6D; color: #fff; animation: nhip-mic 1s ease-in-out infinite; }
+.nut-mic.khong-ho-tro { opacity: .45; }
+@keyframes nhip-mic { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, .45); } 50% { box-shadow: 0 0 0 8px rgba(255, 77, 109, 0); } }
+.gn-tam { grid-column: 1 / -1; font-size: .85rem; background: #FFF3F5; color: #A3153A; border-radius: 10px; padding: 6px 12px; margin-top: -4px; }
+.gn-tam.ok { background: #E3FAF3; color: #0B7A5E; }
+.gn-tam.loi { background: #FFECEC; color: #B42318; }
 .goi-y-che-do { font-size: .85rem; color: var(--muted); background: var(--tint); border-radius: 10px; padding: 8px 12px; margin: 8px 0 6px; }
 .goi-y-che-do kbd { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-family: inherit; font-size: .8rem; }
 @media (max-width: 560px) {
   .try-box { padding: 20px 16px; }
-  .ts-buoc { grid-template-columns: 66px 1fr 32px; }
+  .ts-buoc { grid-template-columns: 66px 1fr 40px 32px; }
   .ts-so { grid-column: 1 / -1; margin-bottom: -6px; }
 }
   </style>
@@ -327,8 +338,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
       </a>
       <button class="menu-toggle" aria-label="Mở menu" aria-expanded="false">☰</button>
       <nav class="menu">
-        <a href="#cach-hoc">Cách học</a>
-        <a href="#luyen-de">Luyện đề</a>
+        <a href="#cach-hoc">Quyền lợi</a>
         <a href="#go-thu">Gõ thử</a>
         <a href="#bang-gia">Bảng giá</a>
         <a href="#hop-tac">Hợp tác</a>
@@ -353,13 +363,11 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
           <h1>Đủ dạng bài, gõ lời giải nhanh gọn, <span class="grad-text">câu nào cũng được chấm và nhận xét</span>.</h1>
           <p class="lead">Trắc nghiệm 4 đáp án, đúng/sai, trả lời ngắn và tự luận trong cùng một nơi. Bàn phím công thức, ký hiệu hình học và công cụ vẽ hình giúp viết lời giải như trên giấy; mỗi câu được chấm điểm, chỉ rõ bước đúng, bước sai và gợi ý cách sửa.</p>
           <div class="hero-actions">
-            <a href="dang-nhap.html" class="btn btn-primary" id="nut-bat-dau">Đăng nhập để bắt đầu học</a>
-            <a href="#go-thu" class="btn btn-ghost">Gõ thử ngay</a>
+            <p class="hero-go">✍️ Gõ lời giải cho câu trả lời ngắn hoặc tự luận</p>
+            <a href="#go-thu" class="btn btn-primary">Gõ thử ngay ↓</a>
           </div>
           <ul class="hero-stats">
-            <li><b>Lớp 6–12</b><span>đủ chủ đề</span></li>
-            <li><b>Từng bước</b><span>nhận xét chi tiết</span></li>
-            <li><b>Mỗi ngày</b><span>một bài mới</span></li>
+            <li><b>Lớp 5 đến Lớp 9</b></li>
           </ul>
         </div>
 
@@ -367,7 +375,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
         <div class="hero-card">
           <div class="card-top">
             <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
-            <span class="card-title">Bài hôm nay · Lớp 6</span>
+            <span class="card-title">Luyện theo chủ đề · Lớp 6</span>
           </div>
           <p class="problem">Tìm số tự nhiên <i>x</i>, biết: 2<i>x</i> + 15 = 47</p>
           <ol class="steps">
@@ -388,61 +396,36 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
       </div>
     </section>
 
-    <!-- ===== CÁCH HỌC ===== -->
+    <!-- ===== QUYỀN LỢI ===== -->
     <section id="cach-hoc" class="section">
       <div class="container">
-        <h2 class="section-title">Học thế nào?</h2>
-        <p class="section-sub">Ba bước đơn giản, lặp lại mỗi ngày.</p>
+        <h2 class="section-title">Quyền lợi</h2>
+        <p class="section-sub">Ba điều em nhận được khi học cùng Học toán mỗi ngày.</p>
         <div class="grid-3">
-          <div class="feature c-main">
+          <a href="bai-hom-nay.html" class="feature c-main the-quyen-loi">
             <div class="icon">📝</div>
-            <h3>1. Nhận bài hôm nay</h3>
-            <p>Mỗi ngày một bài vừa sức, đúng khối lớp và chủ đề đang học trên lớp.</p>
-          </div>
-          <div class="feature c-accent">
-            <div class="icon">✍️</div>
-            <h3>2. Viết lời giải</h3>
-            <p>Gõ phân số, căn, mũ dễ dàng. Mỗi dòng là một bước biến đổi, như khi làm trên giấy.</p>
-          </div>
+            <h3>Luyện theo chủ đề</h3>
+            <p>Bài tập xếp theo khối lớp 5 CLC đến lớp 9 và theo từng chủ đề đang học trên lớp, từ dễ đến khó. Đủ dạng: trắc nghiệm, đúng/sai, trả lời ngắn, tự luận.</p>
+          </a>
+          <a href="thi-thu.html" class="feature c-accent the-quyen-loi">
+            <div class="icon">⏱️</div>
+            <h3>Thi thử</h3>
+            <p>Đề giữa kì, cuối kì, học sinh giỏi, CLB toán có đếm giờ như thi thật. Nộp bài xong biết ngay điểm và xem lại từng câu.</p>
+          </a>
           <div class="feature c-mint">
             <div class="icon">✅</div>
-            <h3>3. Được chấm từng bước</h3>
-            <p>Biết ngay bước nào đúng, bước nào sai và vì sao, kèm gợi ý sửa ngắn gọn.</p>
+            <h3>Chấm và nhận xét tự động</h3>
+            <p>Chấm từng bước lời giải: bước nào đúng, bước nào sai và vì sao, kèm gợi ý sửa ngắn gọn. Không phải chờ thầy cô chấm.</p>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== LUYỆN ĐỀ ===== -->
-    <section id="luyen-de" class="section section-tint">
-      <div class="container split">
-        <div>
-          <h2 class="section-title left">Luyện đề và thi thử</h2>
-          <p class="section-sub left">Làm quen áp lực phòng thi ngay tại nhà.</p>
-          <ul class="checklist">
-            <li>Đề thi vào lớp 10 và thi tốt nghiệp THPT theo cấu trúc mới</li>
-            <li>Đồng hồ đếm giờ, nộp bài và xem điểm ngay</li>
-            <li>Theo dõi số ngày học liên tiếp và điểm theo từng chủ đề</li>
-            <li>Tự động gom các bài làm sai để ôn lại</li>
-          </ul>
-          <a href="#bang-gia" class="btn btn-primary">Xem các gói học</a>
-        </div>
-        <div class="progress-card">
-          <h3>Tiến độ tuần này</h3>
-          <div class="streak">🔥 <b>12</b> ngày liên tiếp</div>
-          <div class="topic"><span>Đại số</span><div class="bar"><div class="bar-fill f-main" style="width:82%"></div></div><b>82%</b></div>
-          <div class="topic"><span>Hình học</span><div class="bar"><div class="bar-fill f-accent" style="width:64%"></div></div><b>64%</b></div>
-          <div class="topic"><span>Hàm số</span><div class="bar"><div class="bar-fill f-mint" style="width:75%"></div></div><b>75%</b></div>
-          <div class="topic"><span>Xác suất</span><div class="bar"><div class="bar-fill f-sun" style="width:58%"></div></div><b>58%</b></div>
         </div>
       </div>
     </section>
 
     <!-- ===== GÕ THỬ ===== -->
-    <section id="go-thu" class="section">
+    <section id="go-thu" class="section section-tint">
       <div class="container">
         <h2 class="section-title">Gõ thử một bài</h2>
-        <p class="section-sub">Không cần đăng nhập. Viết lời giải từng bước bằng bàn phím công thức giống hệt trang Bài hôm nay, rồi bấm Nộp thử để xem chấm và nhận xét.</p>
+        <p class="section-sub">Không cần đăng nhập. Viết lời giải từng bước bằng bàn phím công thức giống hệt trang Luyện theo chủ đề, rồi bấm Nộp thử để xem chấm và nhận xét.</p>
         <div class="try-box">
           <div class="try-de">
             <span class="try-tag">Lớp 6 · Tìm x</span>
@@ -471,7 +454,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
     </section>
 
     <!-- ===== BẢNG GIÁ ===== -->
-    <section id="bang-gia" class="section section-tint">
+    <section id="bang-gia" class="section">
       <div class="container">
         <h2 class="section-title">Bảng giá</h2>
         <p class="section-sub">Bắt đầu miễn phí, nâng cấp khi cần.</p>
@@ -480,23 +463,23 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
             <h3>Miễn phí</h3>
             <p class="price">0đ</p>
             <ul>
-              <li>1 bài mỗi ngày</li>
-              <li>Chấm đáp án cuối</li>
-              <li>Theo dõi chuỗi ngày học</li>
+              <li>Luyện theo chủ đề, thi thử</li>
+              <li>Chấm từng bước bằng AI 5 bài mỗi ngày</li>
+              <li>Theo dõi tiến độ, chuỗi ngày học</li>
             </ul>
-            <a href="#lien-he" class="btn btn-ghost">Bắt đầu</a>
+            <a href="dang-nhap.html" class="btn btn-ghost">Bắt đầu</a>
           </div>
           <div class="plan featured">
             <span class="badge">Phổ biến nhất</span>
             <h3>Học sinh</h3>
             <p class="price">99.000đ<small>/tháng</small></p>
             <ul>
-              <li>Không giới hạn bài luyện</li>
-              <li>Chấm từng bước, nhận xét chi tiết</li>
-              <li>Thi thử có đếm giờ</li>
-              <li>Ôn lại bài làm sai</li>
+              <li>Chấm từng bước bằng AI 50 bài mỗi ngày</li>
+              <li>Nhận xét chi tiết, gợi ý sửa từng bước</li>
+              <li>Thi thử có đếm giờ, làm nhiều đề</li>
+              <li>Tiết kiệm hơn với gói 3 tháng, 12 tháng</li>
             </ul>
-            <a href="#lien-he" class="btn btn-light">Đăng ký</a>
+            <a href="nang-cap.html" class="btn btn-light">Đăng ký</a>
           </div>
           <div class="plan">
             <h3>Lớp học</h3>
@@ -513,7 +496,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
     </section>
 
     <!-- ===== HỢP TÁC ===== -->
-    <section id="hop-tac" class="section">
+    <section id="hop-tac" class="section section-tint">
       <div class="container">
         <div class="cta-band">
           <div>
@@ -526,7 +509,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
     </section>
 
     <!-- ===== TÀI LIỆU & VỀ CHÚNG TÔI ===== -->
-    <section class="section section-tint">
+    <section class="section">
       <div class="container grid-2">
         <div id="tai-lieu" class="info-card">
           <div class="icon">📚</div>
@@ -537,13 +520,13 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
         <div id="ve-chung-toi" class="info-card">
           <div class="icon">👋</div>
           <h3>Về chúng tôi</h3>
-          <p>[Thầy Đặng Thắng Lợi], [Thạc sĩ Toán Ứng Dụng tốt nghiệp trường ĐHSP Hà Nội]. Học toán mỗi ngày ra đời để học sinh ôn luyện môn Toán mỗi ngày và được chấm chữa khi không có thầy cô hướng dẫn.</p>
+          <p>[Tên người sáng lập], [giới thiệu ngắn: chuyên môn, kinh nghiệm dạy toán]. Học toán mỗi ngày ra đời để học sinh luyện viết lời giải đều đặn và nhận phản hồi ngay.</p>
         </div>
       </div>
     </section>
 
     <!-- ===== LIÊN HỆ ===== -->
-    <section id="lien-he" class="section">
+    <section id="lien-he" class="section section-tint">
       <div class="container narrow">
         <h2 class="section-title">Liên hệ và nhận tư vấn</h2>
         <p class="section-sub">Để lại thông tin, chúng tôi sẽ liên lạc lại sớm.</p>
@@ -580,11 +563,11 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
           <circle cx="24" cy="29" r="11" fill="#fff"/>
           <text x="24" y="34.5" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="#FF7A1A">π</text>
         </svg><span>Học toán <b>mỗi ngày</b></span></a>
-        <p>[Đặng Thắng Lợi]<br>Mã số thuế: [001095034276]<br>Địa chỉ: [Số 1, ngách 60, ngõ 217 Trần Phú, tổ 2 Văn Quán, Hà Đông, Hà Nội]</p>
+        <p>[Tên hộ kinh doanh / công ty]<br>Mã số thuế: [...]<br>Địa chỉ: [...]</p>
       </div>
       <div>
         <h4>Liên hệ</h4>
-        <p>Điện thoại: [0986732092]<br>Email: [thaygiaoloi1995@gmail.com]</p>
+        <p>Điện thoại: [...]<br>Email: [...]</p>
       </div>
       <div>
         <h4>Chính sách</h4>
@@ -601,6 +584,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/ket-noi.js"></script>
   <script src="js/go-chu.js"></script>
+  <script src="js/giong-noi.js"></script>
   <script src="js/trinh-soan.js"></script>
   <script>
     // Mở/đóng menu trên điện thoại
@@ -612,7 +596,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
     });
     menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => menu.classList.remove('open')));
 
-    // Đã đăng nhập: đổi nút "Đăng nhập" thành "Vào học" (đi tới Bài hôm nay) và "Tài khoản"
+    // Đã đăng nhập: đổi nút "Đăng nhập" thành "Vào học" (đi tới Luyện theo chủ đề) và "Tài khoản"
     (async () => {
       try {
         if (typeof db === 'undefined') return;
@@ -621,9 +605,6 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
         const nutDN = document.getElementById('nut-dang-nhap');
         nutDN.textContent = 'Tài khoản';
         nutDN.href = 'tai-khoan.html';
-        const nutHoc = document.getElementById('nut-bat-dau');
-        nutHoc.textContent = 'Vào học: Bài hôm nay →';
-        nutHoc.href = 'bai-hom-nay.html';
         window.daDangNhap = true;
       } catch (e) { /* không kết nối được thì giữ nút Đăng nhập */ }
     })();
@@ -707,7 +688,7 @@ math-field.dang-viet-chu { border-color: #16C79A !important; }
         <ol class="steps try-steps">${cacBuoc.map((b, i) => `<li class="${NHAN[tt[i]][0]}"><span>${katex.renderToString(b, { throwOnError: false })}</span><em>${NHAN[tt[i]][1]}</em></li>`).join('')}</ol>
         <div class="feedback"><b>💡 Nhận xét:</b> ${nx}</div>
         <div class="score"><span>Điểm</span><div class="bar"><div class="bar-fill" style="width:${diem * 10}%"></div></div><b>${diem}/10</b></div>
-        <p class="try-ghi-chu">Đây là bản chấm thử ngay trên trình duyệt. ${window.daDangNhap ? '<a href="bai-hom-nay.html">Vào Bài hôm nay</a> để làm bài thật' : '<a href="dang-nhap.html">Đăng nhập</a> để làm Bài hôm nay, thi thử'} và được chấm từng bước kèm nhận xét chi tiết.</p>`;
+        <p class="try-ghi-chu">Đây là bản chấm thử ngay trên trình duyệt. ${window.daDangNhap ? '<a href="bai-hom-nay.html">Vào Luyện theo chủ đề</a> để làm bài thật' : '<a href="dang-nhap.html">Đăng nhập</a> để luyện theo chủ đề, thi thử'} và được chấm từng bước kèm nhận xét chi tiết.</p>`;
       khung.hidden = false;
     }
 
