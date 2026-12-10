@@ -172,6 +172,20 @@
     .chon-chu-de button { padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-family: inherit; font-size: .85rem; cursor: pointer; }
     .chon-chu-de button:hover { border-color: var(--main); }
     .chon-chu-de button.dang-chon { background: var(--main); border-color: var(--main); color: #fff; font-weight: 700; }
+    /* Chọn dạng câu hỏi */
+    .chon-dang { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding-top: 10px; border-top: 1px dashed var(--line); }
+    .chon-dang:empty { display: none; }
+    .chon-dang button { padding: 5px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--tint); color: var(--ink); font-family: inherit; font-size: .85rem; cursor: pointer; }
+    .chon-dang button b { font-weight: 600; color: var(--muted); margin-left: 2px; }
+    .chon-dang button:hover { border-color: var(--main); }
+    .chon-dang button.dang-chon { background: #2A1A14; border-color: #2A1A14; color: #fff; font-weight: 700; }
+    .chon-dang button.dang-chon b { color: #fff; opacity: .8; }
+    .nhom-dang { margin: 8px 0 -4px 14px; font-size: .82rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .nhan-dang { display: inline-block; font-size: .72rem; font-weight: 700; border-radius: 6px; padding: 0 6px; margin-left: 4px; background: #F1EFE8; color: #5F5E5A; }
+    .nhan-dang.d-trac_nghiem { background: #E6F1FB; color: #185FA5; }
+    .nhan-dang.d-dung_sai { background: #E3FAF3; color: #0B7A5E; }
+    .nhan-dang.d-tra_loi_ngan { background: #FFF6D6; color: #8A5A00; }
+    .nhan-dang.d-tu_luan { background: #FFE6EE; color: #B0285A; }
 
     @media (max-width: 560px) {
       .step { grid-template-columns: 66px 1fr 40px 36px; gap: 8px; }
@@ -267,6 +281,7 @@
 
     <h2 style="margin-top: 34px;" id="tieu-de-ds">Các bài khác</h2>
     <div class="chon-chu-de" id="chon-chu-de"></div>
+    <div class="chon-dang" id="chon-dang"></div>
     <div class="list" id="danh-sach"></div>
   </main>
 
@@ -811,6 +826,7 @@
         });
         chuDeDangChon = giuChuDe;
         veNutChuDe();
+        veNutDang();
         veDanhSach();
       };
       const deCuaLop = lop => lop === 'tat-ca' ? dsDe : dsDe.filter(de => de.khoi_lop === lop);
@@ -830,21 +846,69 @@
       }
 
       let lopDangChon = null, chuDeDangChon = null;   // null = mọi chủ đề
+      let dangDangChon = null;                         // null = mọi dạng câu hỏi
+
+      // Dạng câu hỏi (bài cũ chưa ghi dạng được tính là tự luận)
+      const THU_TU_DANG = ['trac_nghiem', 'dung_sai', 'tra_loi_ngan', 'tu_luan'];
+      const TEN_DANG = { trac_nghiem: '🔘 Trắc nghiệm A, B, C, D', dung_sai: '✅ Đúng – Sai', tra_loi_ngan: '🔢 Trả lời ngắn', tu_luan: '✍️ Tự luận' };
+      const TEN_DANG_NGAN = { trac_nghiem: 'Trắc nghiệm', dung_sai: 'Đúng – Sai', tra_loi_ngan: 'Trả lời ngắn', tu_luan: 'Tự luận' };
+      const dangCua = de => THU_TU_DANG.includes(de.loai) ? de.loai : 'tu_luan';
+      // Các bài đang xét theo lớp + chủ đề (chưa lọc dạng)
+      const dsTheoLopChuDe = () => {
+        let ds = lopDangChon === 'tat-ca' ? dsDe.slice() : deCuaLop(lopDangChon);
+        return chuDeDangChon ? ds.filter(de => de.chu_de === chuDeDangChon) : ds;
+      };
+      const locDang = ds => dangDangChon ? ds.filter(de => dangCua(de) === dangDangChon) : ds;
 
       function theDe(de) {
         return `
           <div class="item" data-id="${de.id}">
-            <small>${dinhDangNgay(de.ngay_dang)}${de.ngay_dang === ngay ? '<span class="moi">Hôm nay</span>' : ''} · ${tenLop(de.khoi_lop)} · ${anToan(de.chu_de)}</small>
+            <small>${dinhDangNgay(de.ngay_dang)}${de.ngay_dang === ngay ? '<span class="moi">Hôm nay</span>' : ''} · ${tenLop(de.khoi_lop)} · ${anToan(de.chu_de)} <span class="nhan-dang d-${dangCua(de)}">${TEN_DANG_NGAN[dangCua(de)]}</span></small>
             <span>${anToan(de.de_bai)}</span>
           </div>`;
       }
 
-      // Một khối lớp: chia nhóm theo chủ đề
+      // Trong một chủ đề: chia tiếp theo dạng câu hỏi (khi đang xem mọi dạng)
+      function nhomTheoDang(ds) {
+        if (dangDangChon) return ds.map(theDe).join('');
+        return THU_TU_DANG.map(d => {
+          const cua = ds.filter(de => dangCua(de) === d);
+          return cua.length ? `<h4 class="nhom-dang">${TEN_DANG[d]} · ${cua.length}</h4>` + cua.map(theDe).join('') : '';
+        }).join('');
+      }
+
+      // Một khối lớp: chia nhóm theo chủ đề, trong chủ đề chia theo dạng
       function nhomTheoChuDe(ds) {
+        ds = locDang(ds);
         return cacChuDe(ds).map(cd => {
           const cua = ds.filter(de => de.chu_de === cd);
-          return `<h3 class="nhom-chu-de">${anToan(cd)} <span>· ${cua.length} bài</span></h3>` + cua.map(theDe).join('');
-        }).join('');
+          return `<h3 class="nhom-chu-de">${anToan(cd)} <span>· ${cua.length} bài</span></h3>` + nhomTheoDang(cua);
+        }).join('') || '<p class="trong">Chưa có bài nào thuộc dạng này.</p>';
+      }
+
+      // Hàng nút dạng câu hỏi (đếm theo lớp + chủ đề đang chọn)
+      function veNutDang() {
+        const thanh = document.getElementById('chon-dang');
+        const ds = dsTheoLopChuDe();
+        const dem = d => ds.filter(de => dangCua(de) === d).length;
+        if (dangDangChon && !dem(dangDangChon)) dangDangChon = null;
+        thanh.innerHTML = `<button type="button" data-dang="">Mọi dạng <b>${ds.length}</b></button>` +
+          THU_TU_DANG.filter(d => dem(d)).map(d => `<button type="button" data-dang="${d}">${TEN_DANG[d]} <b>${dem(d)}</b></button>`).join('');
+        thanh.querySelectorAll('button').forEach(nut => {
+          nut.classList.toggle('dang-chon', (nut.dataset.dang || null) === dangDangChon);
+          nut.addEventListener('click', () => {
+            dangDangChon = nut.dataset.dang || null;
+            veNutDang();
+            veDanhSach();
+            moDeHopLoc();
+          });
+        });
+      }
+
+      // Nếu đề đang mở không hợp bộ lọc (chủ đề, dạng) thì mở đề phù hợp đầu tiên
+      function moDeHopLoc() {
+        const hop = locDang(dsTheoLopChuDe());
+        if (hop.length && !hop.some(de => de.id === deDangChon?.id)) hienDe(chonDeHomNay(hop));
       }
 
       function veDanhSach() {
@@ -853,8 +917,9 @@
         let ds = deCuaLop(lop);
         if (chuDeDangChon) ds = ds.filter(de => de.chu_de === chuDeDangChon);
         document.getElementById('tieu-de-ds').textContent =
-          lop === 'tat-ca' ? 'Tất cả các bài' :
-          chuDeDangChon ? `${tenLop(lop)} · ${chuDeDangChon}` : `Các bài ${tenLop(lop).toLowerCase().replace('clc', 'CLC')}`;
+          (lop === 'tat-ca' ? 'Tất cả các bài' :
+          chuDeDangChon ? `${tenLop(lop)} · ${chuDeDangChon}` : `Các bài ${tenLop(lop).toLowerCase().replace('clc', 'CLC')}`) +
+          (dangDangChon ? ` · ${TEN_DANG_NGAN[dangDangChon]}` : '');
         danhSach.innerHTML = lop === 'tat-ca'
           ? cacLop.map(l => `<h3 class="nhom-lop">${tenLop(l)}</h3>` + nhomTheoChuDe(deCuaLop(l))).join('')
           : nhomTheoChuDe(ds);
@@ -880,11 +945,9 @@
           nut.addEventListener('click', () => {
             chuDeDangChon = nut.dataset.cd || null;
             veNutChuDe();
+            veNutDang();
             veDanhSach();
-            // Nếu đề đang mở không thuộc chủ đề vừa chọn thì mở đề hôm nay của chủ đề đó
-            if (chuDeDangChon && deDangChon.chu_de !== chuDeDangChon) {
-              hienDe(chonDeHomNay(deCuaLop(lopDangChon).filter(de => de.chu_de === chuDeDangChon)));
-            }
+            moDeHopLoc();
           });
         });
       }
@@ -893,10 +956,12 @@
         try { localStorage.setItem('khoi-lop', String(lop)); } catch (e) {}
         lopDangChon = lop;
         chuDeDangChon = null;
+        dangDangChon = null;
         document.querySelectorAll('#chon-lop button').forEach(nut =>
           nut.classList.toggle('dang-chon', nut.dataset.lop === String(lop)));
         hienDe(deMuonMo || chonDeHomNay(deCuaLop(lop)));
         veNutChuDe();
+        veNutDang();
         veDanhSach();
       }
 
