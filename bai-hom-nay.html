@@ -42,7 +42,14 @@
     h2 { font-size: 1.15rem; margin: 0 0 12px; }
 
     .card { background: #fff; border-radius: 22px; padding: 26px; box-shadow: var(--shadow); margin-bottom: 22px; }
-    .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .nut-xoa-bai { margin-left: auto; border: 1.5px solid #F4C7C7; background: #fff; color: #B42318; border-radius: 99px;
+      padding: 4px 12px; font-family: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+    .nut-xoa-bai:hover { background: #FFF1F1; }
+    .nut-xoa-bai.cho { background: #B42318; color: #fff; border-color: #B42318; }
+    .bao-xoa { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; background: #2A1A14; color: #fff;
+      border-radius: 14px; padding: 12px 16px; display: flex; gap: 14px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: .92rem; max-width: 92vw; }
+    .bao-xoa button { background: #fff; color: #2A1A14; border: 0; border-radius: 99px; padding: 6px 14px; font-family: inherit; font-weight: 700; cursor: pointer; }
     .tag { padding: 4px 12px; border-radius: 99px; font-size: .85rem; font-weight: 600; background: #FFEBDB; color: var(--main-dark); }
     .tag.pink { background: #FFE4EC; color: #D8285D; }
     .tag.yellow { background: #FFF1D0; color: #9A6B00; }
@@ -366,6 +373,9 @@
     }
 
     let deDangChon = null;
+    // Người đang xem: giáo viên sở hữu bài thì thấy nút Xóa
+    let nguoiXem = { id: null, laGiaoVien: false };
+    let sauKhiXoaBai = () => location.reload();   // được thay ở phần khởi động
     let oKhachQuan = null;   // phần chọn đáp án của câu khách quan đang hiện   // đề đang hiển thị
     let oDangGo = null;      // ô math-field vừa được bấm vào
 
@@ -685,10 +695,13 @@
           <span class="tag pink">${anToan(de.chu_de)}</span>
           <span class="tag yellow">${TEN_DO_KHO[de.do_kho] || ''}</span>
           ${CauHoi.laKhachQuan(de) ? `<span class="tag">${CauHoi.TEN_DANG[de.loai]}</span>` : ''}
+          ${nguoiXem.laGiaoVien && de.tao_boi === nguoiXem.id ? '<button type="button" class="nut-xoa-bai" id="nut-xoa-bai">🗑️ Xóa bài</button>' : ''}
         </div>
         <p class="problem">${anToan(de.de_bai)}</p>
         ${de.hinh_ve ? `<div class="nop-hinh">${VeHinh.ve(de.hinh_ve).svg}</div>` : ''}`;
       veCongThuc(the);
+      const nutXoa = document.getElementById('nut-xoa-bai');
+      if (nutXoa) nutXoa.addEventListener('click', () => xoaBai(de, nutXoa));
       document.querySelectorAll('.item').forEach(el =>
         el.classList.toggle('active', Number(el.dataset.id) === de.id));
       document.getElementById('khung-loi-giai').hidden = false;
@@ -704,6 +717,37 @@
       oKhachQuan = khachQuan ? CauHoi.ve(khuKQ, de) : null;
       if (!khachQuan) khuKQ.innerHTML = '';
       taiBaiDaNop();
+    }
+
+    // ---------- Xóa bài (giáo viên) ----------
+    // Bấm 2 lần để xác nhận. Bài vào thùng rác (khôi phục được ở trang Quản lí đề).
+    async function xoaBai(de, nut) {
+      if (!nut.classList.contains('cho')) {
+        nut.classList.add('cho'); nut.textContent = 'Bấm lần nữa để xóa';
+        setTimeout(() => { if (nut.isConnected) { nut.classList.remove('cho'); nut.textContent = '🗑️ Xóa bài'; } }, 4000);
+        return;
+      }
+      nut.disabled = true; nut.textContent = 'Đang xóa…';
+      const { data, error } = await db.rpc('ql_xoa', { loai_muc: 'bai', ma: de.id, viec: 'an' });
+      if (error) {
+        nut.disabled = false; nut.classList.remove('cho'); nut.textContent = '🗑️ Xóa bài';
+        return baoXoa('⚠️ ' + error.message);
+      }
+      sauKhiXoaBai(de.id);
+      baoXoa('🗑️ Đã chuyển bài vào thùng rác.', async () => {
+        const { error: e2 } = await db.rpc('ql_xoa', { loai_muc: 'bai', ma: de.id, viec: 'khoi_phuc' });
+        if (e2) return baoXoa('⚠️ ' + e2.message);
+        location.href = 'bai-hom-nay.html?de=' + de.id;
+      });
+    }
+    function baoXoa(noiDung, hoanTac) {
+      document.querySelector('.bao-xoa')?.remove();
+      const hop = document.createElement('div');
+      hop.className = 'bao-xoa';
+      hop.innerHTML = `<span>${anToan(noiDung)}</span>${hoanTac ? '<button type="button">Hoàn tác</button>' : ''}`;
+      if (hoanTac) hop.querySelector('button').addEventListener('click', () => { hop.remove(); hoanTac(); });
+      document.body.appendChild(hop);
+      setTimeout(() => hop.remove(), 8000);
     }
 
     function baoLoiDe(noiDung) {
@@ -731,6 +775,11 @@
         link.href = 'tai-khoan.html';
       }
 
+      if (session) {
+        const { data: hs } = await db.from('profiles').select('vai_tro').eq('id', session.user.id).single();
+        nguoiXem = { id: session.user.id, laGiaoVien: hs?.vai_tro === 'giao_vien' };
+      }
+
       const { data: moiDe, error } = await db
         .from('problems')
         .select('*')   // gồm cả hinh_ve nếu đề có hình
@@ -743,6 +792,27 @@
 
       // ----- Chia đề theo khối lớp -----
       const cacLop = [...new Set(dsDe.map(de => de.khoi_lop))].sort((x, y) => x - y);
+
+      // Sau khi xóa: bỏ bài khỏi danh sách, mở bài kế tiếp cùng chủ đề (hoặc cùng lớp)
+      sauKhiXoaBai = id => {
+        const i = dsDe.findIndex(de => de.id === id);
+        if (i < 0) return;
+        const daXoa = dsDe.splice(i, 1)[0];
+        const conLai = deCuaLop(daXoa.khoi_lop);
+        if (!conLai.length) return location.reload();
+        const cungChuDe = conLai.filter(de => de.chu_de === daXoa.chu_de);
+        if (chuDeDangChon && !cungChuDe.length) chuDeDangChon = null;
+        const ke = (cungChuDe.length ? cungChuDe : conLai).find(de => de.ngay_dang >= daXoa.ngay_dang) || (cungChuDe.length ? cungChuDe : conLai).slice(-1)[0];
+        const giuChuDe = chuDeDangChon;
+        hienDe(ke);
+        document.querySelectorAll('#chon-lop button').forEach(nut => {
+          const l = nut.dataset.lop, so = l === 'tat-ca' ? dsDe.length : deCuaLop(Number(l)).length;
+          const sp = nut.querySelector('span'); if (sp) sp.textContent = `(${so})`;
+        });
+        chuDeDangChon = giuChuDe;
+        veNutChuDe();
+        veDanhSach();
+      };
       const deCuaLop = lop => lop === 'tat-ca' ? dsDe : dsDe.filter(de => de.khoi_lop === lop);
 
       // Đề "hôm nay" của một nhóm đề: đúng ngày hôm nay, nếu không có thì đề gần nhất trước đó
