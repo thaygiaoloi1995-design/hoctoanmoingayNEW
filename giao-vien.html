@@ -63,10 +63,12 @@
             <div style="flex:3"><label for="chon-giao">Chọn bài</label><select id="chon-giao"></select></div>
           </div>
           <div class="hang" style="margin-top:10px">
-            <div style="flex:0 0 180px"><label for="han-nop">Hạn nộp (không bắt buộc)</label><input type="date" id="han-nop"></div>
+            <div style="flex:0 0 170px"><label for="mo-tu">Giao từ ngày</label><input type="date" id="mo-tu" title="Để trống: học sinh thấy bài ngay"></div>
+            <div style="flex:0 0 170px"><label for="han-nop">Hạn nộp</label><input type="date" id="han-nop"></div>
             <div style="flex:2"><label for="ghi-chu">Lời dặn (không bắt buộc)</label><input id="ghi-chu" maxlength="500" placeholder="Ví dụ: Trình bày đủ các bước"></div>
             <button class="btn btn-primary" id="nut-giao">Giao bài</button>
           </div>
+          <p class="hint" style="margin-top:6px">Hai ô ngày không bắt buộc. Để trống "Giao từ ngày" thì học sinh thấy bài ngay. Giao xong vẫn sửa được bằng nút <b>✏️ Sửa</b> ở bảng bên dưới.</p>
           <p class="msg" id="tb-giao" hidden></p>
         </section>
 
@@ -160,7 +162,7 @@
       const lopId = lopChon.id;
       const [{ data: tv }, { data: giao }] = await Promise.all([
         db.from('lop_hoc_sinh').select('hoc_sinh_id, tham_gia_luc').eq('lop_id', lopId),
-        db.from('giao_bai').select('id, problem_id, de_thi_id, han_nop, ghi_chu, created_at').eq('lop_id', lopId).order('created_at', { ascending: false })
+        db.from('giao_bai').select('*').eq('lop_id', lopId).order('created_at', { ascending: false })
       ]);
       const idHs = (tv || []).map(x => x.hoc_sinh_id);
       const [{ data: hs }, { data: bai }, { data: luot }] = idHs.length ? await Promise.all([
@@ -195,7 +197,7 @@
       const khungGiao = document.getElementById('ds-giao');
       if (!giao || !giao.length) khungGiao.innerHTML = '<p class="trong">Chưa giao bài nào.</p>';
       else {
-        khungGiao.innerHTML = `<table class="bang"><tr><th>Bài</th><th>Hạn</th><th>Đã làm</th><th>Điểm TB</th><th></th></tr>
+        khungGiao.innerHTML = `<table class="bang"><tr><th>Bài</th><th>Thời gian</th><th>Đã làm</th><th>Điểm TB</th><th></th></tr>
           ${giao.map(g => {
             const kq = idHs.map(id => ketQuaGiao(g, id));
             const daLam = kq.filter(k => k.lam);
@@ -208,15 +210,42 @@
                 ? `<span class="tag ${kq[i].diem >= 5 ? 'xanh' : 'do'}">${diemDep(kq[i].diem)}</span> <span class="hint">nộp ${new Date(kq[i].luc).toLocaleString('vi-VN')}</span>`
                 : '<span class="tag xam">Chưa làm</span>'}</td></tr>`).join('');
             return `<tr><td>${noiDung}${g.ghi_chu ? `<div class="hint">${anToan(g.ghi_chu)}</div>` : ''}</td>
-              <td>${g.han_nop ? dinhDangNgay(g.han_nop) : '—'}</td>
+              <td style="white-space:nowrap">${veThoiGian(g)}</td>
               <td><b>${daLam.length}/${idHs.length}</b></td><td>${diemDep(tb)}</td>
-              <td style="white-space:nowrap"><button class="btn btn-ghost btn-nho" data-xem-giao="${g.id}">Chi tiết</button>
+              <td style="white-space:nowrap"><button class="btn btn-ghost btn-nho" data-sua-giao="${g.id}">✏️ Sửa</button>
+                <button class="btn btn-ghost btn-nho" data-xem-giao="${g.id}">Chi tiết</button>
                 <button class="btn btn-do btn-nho xoa-2-buoc" data-xoa-giao="${g.id}">Xóa</button></td></tr>
+              <tbody id="sua-giao-${g.id}" hidden><tr class="dong-sua"><td colspan="5">
+                <div class="hang" style="align-items:flex-end">
+                  <div style="flex:0 0 160px"><label>Giao từ ngày</label><input type="date" class="s-mo" value="${g.mo_tu || ''}"></div>
+                  <div style="flex:0 0 160px"><label>Hạn nộp</label><input type="date" class="s-han" value="${g.han_nop || ''}"></div>
+                  <div style="flex:2"><label>Lời dặn</label><input class="s-ghi" maxlength="500" value="${anToan(g.ghi_chu || '')}"></div>
+                  <button class="btn btn-primary btn-nho" style="flex:0 0 auto" data-luu-giao="${g.id}">Lưu</button>
+                  <button class="btn btn-ghost btn-nho" style="flex:0 0 auto" data-sua-giao="${g.id}">Hủy</button>
+                </div></td></tr></tbody>
               <tbody class="chi-tiet-giao" id="ct-giao-${g.id}" hidden>${chiTiet || '<tr><td colspan="5" class="hint">Lớp chưa có học sinh.</td></tr>'}</tbody>`;
           }).join('')}</table>`;
         veCongThuc(khungGiao);
         khungGiao.querySelectorAll('[data-xem-giao]').forEach(n => n.addEventListener('click', () => {
           const t = document.getElementById('ct-giao-' + n.dataset.xemGiao); t.hidden = !t.hidden;
+        }));
+        khungGiao.querySelectorAll('[data-sua-giao]').forEach(n => n.addEventListener('click', () => {
+          const t = document.getElementById('sua-giao-' + n.dataset.suaGiao); t.hidden = !t.hidden;
+        }));
+        khungGiao.querySelectorAll('[data-luu-giao]').forEach(n => n.addEventListener('click', async () => {
+          const khung = document.getElementById('sua-giao-' + n.dataset.luuGiao);
+          const moi = {
+            mo_tu: khung.querySelector('.s-mo').value || null,
+            han_nop: khung.querySelector('.s-han').value || null,
+            ghi_chu: khung.querySelector('.s-ghi').value.trim() || null
+          };
+          if (moi.mo_tu && moi.han_nop && moi.han_nop < moi.mo_tu) return thongBao('tb-giao', 'Hạn nộp phải bằng hoặc sau ngày giao.', 'loi');
+          n.disabled = true;
+          const { error } = await db.from('giao_bai').update(moi).eq('id', Number(n.dataset.luuGiao));
+          n.disabled = false;
+          if (error) return thongBao('tb-giao', /mo_tu|column/.test(error.message) ? 'Chưa chạy file supabase/16-sua-thoi-gian-giao-bai.sql trên Supabase.' : dichLoi(error), 'loi');
+          thongBao('tb-giao', '✅ Đã lưu thời gian giao bài.', 'ok');
+          taiBaoCao();
         }));
         khungGiao.querySelectorAll('[data-xoa-giao]').forEach(n => nutXoa2Buoc(n, async () => {
           const { error } = await db.from('giao_bai').delete().eq('id', Number(n.dataset.xoaGiao));
@@ -249,6 +278,16 @@
     }
 
     // ---------- Giao bài ----------
+    // Hiện "Giao từ … / Hạn …" cho một bài đã giao
+    function veThoiGian(g) {
+      const homNay = ngayVN(new Date().toISOString());
+      const dong = [];
+      if (g.mo_tu && g.mo_tu > homNay) dong.push(`<span class="tag xam">⏳ Giao từ ${dinhDangNgay(g.mo_tu)}</span>`);
+      else dong.push(`<span class="hint">Giao ${dinhDangNgay(g.mo_tu || ngayVN(g.created_at))}</span>`);
+      if (g.han_nop) dong.push(`<span class="tag ${g.han_nop < homNay ? 'do' : 'vang'}">Hạn ${dinhDangNgay(g.han_nop)}</span>`);
+      else dong.push('<span class="hint">Không hạn</span>');
+      return dong.join('<br>');
+    }
     function veChonGiao() {
       const loai = document.getElementById('loai-giao').value;
       const o = document.getElementById('chon-giao');
@@ -263,11 +302,14 @@
       const id = Number(document.getElementById('chon-giao').value);
       if (!id) return thongBao('tb-giao', 'Chưa chọn bài.', 'loi');
       const dong = { lop_id: lopChon.id, han_nop: document.getElementById('han-nop').value || null, ghi_chu: document.getElementById('ghi-chu').value.trim() || null };
+      const moTu = document.getElementById('mo-tu').value;
+      if (moTu) dong.mo_tu = moTu;   // chỉ gửi khi có, để trang vẫn chạy nếu chưa chạy file 16
+      if (moTu && dong.han_nop && dong.han_nop < moTu) return thongBao('tb-giao', 'Hạn nộp phải bằng hoặc sau ngày giao.', 'loi');
       if (loai === 'bai') dong.problem_id = id; else dong.de_thi_id = id;
       const { error } = await db.from('giao_bai').insert(dong);
       if (error) return thongBao('tb-giao', dichLoi(error), 'loi');
       document.getElementById('ghi-chu').value = '';
-      thongBao('tb-giao', '✅ Đã giao bài. Học sinh sẽ thấy bài ở trang Tiến độ.', 'ok');
+      thongBao('tb-giao', moTu ? `✅ Đã hẹn giao bài. Học sinh sẽ thấy bài từ ngày ${dinhDangNgay(moTu)} ở trang Tiến độ.` : '✅ Đã giao bài. Học sinh sẽ thấy bài ở trang Tiến độ.', 'ok');
       taiBaoCao();
     }
 
